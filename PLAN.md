@@ -1,0 +1,288 @@
+# VoiceOver Ducker – Implementierungsplan (Entwurf zur Freigabe)
+
+Stand: 2026-11-27
+
+## 0. Entscheidungen & Annahmen
+
+Festgelegt:
+- **Ducking = reine Breitband-Lautstärkereduktion.** Kein spektrales Ducking, kein dynamischer EQ, keine M/S-Bearbeitung.
+- **Trigger muss Sprache erkennen**, nicht Pegel: Wind, Knacken, Rascheln, Atmer auf der Informationsspur dürfen nicht auslösen.
+
+Annahmen (Defaults aus der Rückfrage – bitte widersprechen, wo falsch):
+- Dateilängen bis ca. 1 h in Phase 1 (in-memory), Streaming für längere Dateien in Phase 3.
+- Sprachspur wird unverändert gemischt (keine Nivellierung).
+- Musik läuft in voller Länge; Sprache startet am einstellbaren Offset. Optionale Fades an Anfang/Ende.
+- Ausgabe: Samplerate der Sprachspur, 24 Bit (16 Bit mit TPDF-Dither, 32 float optional).
+- Segment-Import (CSV / Audacity-Labels) als manueller Override schon in Phase 1.
+- Nur Eigengebrauch, keine signierten Installer.
+
+## 1. Was am Konzept geändert wurde
+
+| Ursprünglich | Neu | Grund |
+|---|---|---|
+| Spektrales Ducking, Masking-Modell | entfällt | Wunsch: nur Lautstärke; zugleich größtes Artefakt- und Aufwandsrisiko |
+| M/S-Absenkung | entfällt (evtl. später als Option) | ist keine reine Lautstärkereduktion |
+| VAD aus Handmerkmalen | **Hybrid: ML-VAD (Silero) + Plausibilitätsmerkmale** | Wind und Knacken sind mit Energie-/Bandmerkmalen allein schwer zuverlässig zu trennen |
+| Musik-Gain folgt Short-Term-LUFS laufend | **ein Ziel pro Sprachsegment**, optional sehr träge nachgeführt | verhindert, dass die Musik unter Sprache komprimiert wirkt/pumpt |
+| Sprachlautheit momentan | **sprachgegatete Lautheit** (nur VAD-aktive Blöcke) | Musik soll nicht der Sprachdynamik folgen |
+| Onset-ausgerichtetes Release | optional, Phase 3 | kleiner Nutzen, viel Tuning |
+
+## 2. Architektur
+
+Cargo-Workspace:
+
+```
+ducker/
+├── crates/
+│   ├── ducker-core/      # Library: gesamte DSP-Logik, keine CLI/GUI-Abhängigkeiten
+│   │   ├── io/           # WAV lesen/schreiben, Formatkonvertierung, Dither
+│   │   ├── resample.rs   # rubato-Wrapper
+│   │   ├── analysis/
+│   │   │   ├── precond.rs    # Analysekopie: Mono, 16 kHz, Hochpass, Click-Unterdrückung
+│   │   │   ├── vad_ml.rs     # Silero-VAD (Feature "ml-vad")
+│   │   │   ├── vad_feat.rs   # merkmalsbasierte VAD (Fallback + Plausibilität)
+│   │   │   ├── fusion.rs     # Kombination, Hysterese, Segmentierung
+│   │   │   └── loudness.rs   # K-Weighting, gegatete Lautheit (ebur128)
+│   │   ├── automation/
+│   │   │   ├── segments.rs   # Segment-Typ, Merge, Import/Export
+│   │   │   ├── target.rs     # Absenkungstiefe pro Segment aus Lautheitsabstand
+│   │   │   └── envelope.rs   # Gain-Kurve: Pre-Roll, Hold, Release, Slew-Limit
+│   │   ├── render/
+│   │   │   ├── apply.rs      # Gain auf Musik, Mix mit Offset
+│   │   │   ├── normalize.rs  # Loudness-Normalisierung
+│   │   │   └── limiter.rs    # True-Peak-Limiter (4× Oversampling, Lookahead)
+│   │   ├── params.rs, presets.rs
+│   │   ├── qa.rs             # Messkriterien (für Tests und `ducker check`)
+│   │   └── testsignals.rs    # synthetische Signale (cfg(test) + dev-Feature)
+│   ├── ducker-cli/       # clap: `process`, `analyze`, `check`, `batch`
+│   └── ducker-gui/       # Phase 4: eframe/egui + cpal
+└── assets/models/silero_vad.onnx
+```
+
+### Datenfluss
+
+```
+speech.wav ─┬─► precond ─► VAD (ML + Merkmale) ─► Segmente ─┐
+            │                                                ├─► target ─► envelope ─► GainAutomation ──┐
+            └─► gegatete Sprachlautheit ─────────────────────┤                          (JSON/CSV)      │
+music.wav ──────► Musiklautheit pro Segment ─────────────────┘                                          ▼
+music.wav ───────────────────────────────────────────────────────────────────────► apply gain ─► music_ducked.wav
+speech.wav (+Offset) ───────────────────────────────────────────────────────────► mix ─► normalize ─► limiter ─► mix.wav
+```
+
+Pass 1 (Analyse) erzeugt `Segments` und `GainAutomation`. Beide sind serialisierbar. Pass 2 (Render) nimmt nur Audio + Automation. Die GUI cached Pass 1 und rechnet bei Parameteränderungen nur `target` + `envelope` neu (Millisekunden).
+
+### Kern-Datentypen
+
+```rust
+struct AudioBuf { sr: u32, channels: Vec<Vec<f32>> }          // planar
+struct Segment  { start: f64, end: f64, confidence: f32 }     // Sekunden
+struct GainAutomation {
+    control_rate: u32,       // 1000 Hz (1 ms Auflösung)
+    gain_db: Vec<f32>,       // eine Stützstelle pro ms, Zeitbasis = Musik
+}
+```
+
+Das Rendering interpoliert die 1-ms-Kurve linear im Linear-Gain pro Sample. Damit gibt es keine Zipper-Artefakte, und die Kurve bleibt klein (1 h ≈ 14 MB).
+
+## 3. Kern-Algorithmen (Pseudocode)
+
+### 3.1 Analysekopie der Sprachspur (nur für die Erkennung, nie im Mix)
+
+```
+x = downmix_mono(speech)
+x = resample(x, 16000)
+x = highpass_butterworth(x, fc=120 Hz, order=4)      // entfernt Großteil der Windenergie
+for each 2-ms-Block b:
+    if peak(b) > k1 * rms(umgebung ±20 ms) and dauer_über_schwelle < 5 ms:
+        markiere Click, ersetze Block durch Interpolation  // Knackser verschwinden für die VAD
+```
+
+### 3.2 VAD-Fusion (Frames à 32 ms = 512 Samples @ 16 kHz)
+
+```
+p_ml[f]   = silero(frame f)                          // 0..1, robust gegen Wind/Geräusch
+e[f]      = energie(frame f, Band 250–4000 Hz) in dB
+floor[f]  = adaptive Rauschschwelle (Minimum-Statistik über 1,5 s)
+snr[f]    = e[f] - floor[f]
+wind[f]   = lowband_ratio(<300 Hz vor HPF) hoch && spectral_flatness hoch
+periodic[f] = autokorrelations-Periodizität im F0-Bereich 70–400 Hz
+
+score[f] = p_ml[f]
+if snr[f] < 6 dB:          score[f] *= 0.3            // zu leise, um relevant zu sein
+if wind[f] && !periodic[f]: score[f] *= 0.5
+
+// ohne ML-Feature: score = gewichtete Kombination aus snr, periodic, (1-flatness)
+```
+
+### 3.3 Segmentierung
+
+```
+active = hysterese(score, on=0.6, off=0.35)
+segmente = zusammenhängende aktive Bereiche
+entferne Segmente < 200 ms, außer mittlere Konfidenz > 0.9   // Clicks/Atmer
+verbinde Segmente mit Lücke < bridge_gap (Default 1,5 s)
+confidence = mittel(score) je Segment
+segmente += importierte manuelle Segmente; entferne Sperrbereiche
+```
+
+### 3.4 Absenkungstiefe pro Segment (Lautheitsziel)
+
+```
+for seg in segmente:
+    L_speech = gegatete Lautheit (BS.1770, 400-ms-Blöcke, nur VAD-aktive Blöcke in seg)
+    L_music  = Lautheit der Musik in [seg.start - preroll, seg.end]
+    noetig   = L_music - (L_speech - target_gap)          // target_gap z. B. 12 LU
+    seg.depth_db = clamp(noetig, min_duck, max_duck)      // z. B. 4..20 dB
+
+Option "slow follow" für Segmente > 10 s:
+    depth über gleitende 4-s-Fenster berechnen, Tiefpass (τ ≈ 3 s), Änderungsrate ≤ 1 dB/s
+```
+
+### 3.5 Hüllkurve
+
+```
+g = Nullkurve (0 dB) über Musiklänge, 1-ms-Raster
+for seg in segmente:
+    a0 = seg.start - preroll - attack;   a1 = seg.start - preroll   // Absenkung vor dem 1. Wort
+    r0 = seg.end + hold;                 r1 = r0 + release
+    kurve(t):
+        t in [a0,a1]: -depth * s((t-a0)/attack)
+        t in [a1,r0]: -depth
+        t in [r0,r1]: -depth * (1 - s((t-r0)/release))
+    g = min(g, kurve)                     // Überlappungen: tiefere Absenkung gewinnt
+s(x) = 0.5 - 0.5*cos(pi*x)                // Raised Cosine im dB-Bereich
+g = slew_limit(g, max_db_per_s_down, max_db_per_s_up)
+```
+
+Defaults (Preset „Video-Voiceover“): Pre-Roll 400 ms, Attack 300 ms, Hold 300 ms, Release 1200 ms, Abstand 12 LU, Absenkung 4–20 dB.
+
+### 3.6 Render & Finish
+
+```
+music_d  = music * db_to_lin(interp(g))   // pro Sample
+mix      = music_d + delay(speech, offset)
+if normalize: gain = target_lufs - integrated(mix); mix *= gain
+mix      = truepeak_limiter(mix, ceiling=-1 dBTP, lookahead=5 ms, release=80 ms, oversample=4)
+schreibe mix.wav, music_ducked.wav, automation.json/.csv, (debug) analysis.csv
+```
+
+## 4. Risiken
+
+| Risiko | Gegenmaßnahme |
+|---|---|
+| ML-Runtime (`ort`) baut nicht sauber auf allen 3 Plattformen | Spike in Phase 0; Alternative `tract` (pure Rust) prüfen; merkmalsbasierte VAD bleibt immer als Fallback |
+| Starker Wind maskiert leise Sprache (Fehl-Negativ) | lieber zu früh als zu spät ducken: Pre-Roll + Bridge; manuelle Segmente als Override |
+| Lautes Knacken direkt vor Sprache verschiebt Segmentstart | Click-Unterdrückung in der Analysekopie; Mindestdauer |
+| Lautheitsziel erzeugt bei Musik mit großen Dynamiksprüngen hörbare Stufen zwischen Segmenten | Clamp, Slew-Limit, Option „fixe Tiefe“ |
+| Speicher bei langen Dateien | Phase 1 in-memory (~1 h), Phase 3 Streaming/Blockverarbeitung |
+| „Natürlich“ ist nicht messbar | Referenzset echter Dateien + Hörnotizen je Meilenstein |
+
+## 5. Phasenplan
+
+Jeder Meilenstein endet mit grünen Tests und einem Commit.
+
+### Phase 0 – Setup & Spike (klein)
+- 0.1 Workspace, `CLAUDE.md` (Konventionen, Testbefehle), `testsignals.rs` (Sinus-Bursts mit Obertönen als Pseudo-Sprache, weißes/rosa Rauschen, tieffrequentes Windrauschen, Click-Folgen, Pausenmuster).
+- 0.2 **ML-Spike:** Silero-VAD per `ort` auf macOS laden und auf einer echten Datei laufen lassen; Ergebnis entscheidet `ort` vs. `tract`.
+
+### Phase 1 – nutzbares CLI-MVP (mittel)
+- **1.1 I/O:** WAV 16/24/32f lesen, Mono/Stereo, Resampling, Offset, Längenregeln, Schreiben mit Dither. *Test:* Roundtrip-Genauigkeit, Kanal-/Ratenkombinationen.
+- **1.2 Automation aus Segmenten:** Segment-Typ, CSV/Audacity-Import, Hüllkurve, Render, Mix. *Bereits nutzbar mit manuellen Segmenten.* *Test:* Pre-Roll eingehalten, Slew-Limit nie überschritten, Lücken < 1,5 s bleiben unten, keine Clips.
+- **1.3 Merkmals-VAD + Analysekopie:** HPF, Click-Unterdrückung, Rauschschwelle, Periodizität, Hysterese. *Test:* Pseudo-Sprache erkannt; Wind, Clicks, Rauschen allein lösen nicht aus.
+- **1.4 Silero-VAD + Fusion** (Feature `ml-vad`, Default an). *Test:* Frame-Precision/Recall gegen deine gelabelten Echtdateien; Ziel ≥ 95 % Recall, Fehlauslösungen auf Wind-/Click-Stellen = 0.
+- **1.5 Lautheitsziel:** gegatete Sprachlautheit, Musiklautheit, Tiefe pro Segment. *Test:* Abstand während Sprache im Zielbereich ±1,5 LU (sofern nicht geclampt).
+- **1.6 CLI:** `ducker process --speech a.wav --music b.wav --preset podcast -o out/`, alle Parameter überschreibbar, Presets (Podcast, Radio, Video-VO, Hörbuch), `--debug` schreibt analysis.csv, `--segments` Import, Automation-Export.
+
+### Phase 2 – Finish & QA (gering–mittel)
+- 2.1 Loudness-Normalisierung (−16 / −23 LUFS) + True-Peak-Limiter. *Test:* Ziel ±0,5 LU, kein Sample > Ceiling (TP-gemessen).
+- 2.2 Intro/Outro-Fades, Längenoptionen.
+- 2.3 `ducker check`: misst alle QA-Kriterien an einem Ergebnis und gibt einen Bericht aus.
+- 2.4 `ducker batch` (Ordner/CSV-Liste, rayon-parallel).
+
+### Phase 3 – Robustheit (mittel, teils optional)
+- 3.1 Streaming/Blockverarbeitung für lange Dateien, Performance-Messung.
+- 3.2 Sperrbereiche, Konfidenz-abhängige Tiefe (unsichere Segmente flacher ducken).
+- 3.3 *Optional:* Release auf Musik-Onsets ausrichten.
+
+### Phase 4 – GUI (hoch)
+- 4.1 Laden, Wellenform beider Spuren (Min/Max-Pyramide), Segmente und Gain-Kurve als Overlay (nur anzeigen).
+- 4.2 Wiedergabe mit cpal, Playhead, A/B (Original vs. geduckt), Solo Musik.
+- 4.3 Parameter live ändern → Neuberechnung von Ziel + Hüllkurve aus gecachter Analyse.
+- 4.4 Segmente per Maus verschieben/löschen/hinzufügen, Export.
+
+## 6. Aufwandsschätzung (relativ, Pro-Plan)
+
+| Phase | Anteil am Gesamtaufwand | Bemerkung |
+|---|---|---|
+| 0 Setup + Spike | ~5 % | Spike vermeidet teure Fehlentscheidung |
+| 1 CLI-MVP | ~30 % | davon VAD (1.3/1.4) etwa die Hälfte, plus Tuning-Runden mit Echtmaterial |
+| 2 Finish & QA | ~12 % | |
+| 3 Robustheit | ~13 % | ohne 3.3 ca. 8 % |
+| 4 GUI | ~40 % | viele kleine UI-Iterationen, Audio-Threading |
+
+Spartipps:
+- Implementierung pro Meilenstein in einer eigenen, kurzen Sitzung; `CLAUDE.md` + dieser Plan als Kontext genügen.
+- Tuning nach Gehör machst du mit `--debug`-CSV und Presets selbst; mich brauchst du nur für Codeänderungen.
+- Die GUI erst angehen, wenn das CLI-Ergebnis klanglich überzeugt.
+
+## 7. Was ich von dir brauche
+
+1. Freigabe bzw. Korrekturen zu den Annahmen in Abschnitt 0.
+2. **Testmaterial:** 3–5 Sprach/Musik-Paare, davon mindestens 2 mit Wind und Knacken. Dazu grobe Sprachmarkierungen als Audacity-Labels (Start/Ende je Satz) für die VAD-Messung in 1.4.
+3. Dein Rust-/DSP-Hintergrund und wie detailliert du reviewen möchtest.
+
+## 8. Ergebnis Phase 0 (2026-11-27)
+
+- Workspace (`ducker-core`, `ducker-cli`), `CLAUDE.md`, Testsignal-Generator mit 7 Tests: fertig.
+- **ML-Spike erfolgreich, Entscheidung: `ort` (=2.0.0-rc.15), kein `tract` nötig.** ONNX Runtime wird
+  statisch gelinkt, das Binary läuft ohne zusätzliche Bibliothek (macOS arm64 geprüft; Linux/Windows offen).
+- Silero-VAD, gemessen mit synthetischen Störungen und deutscher TTS-Sprache (macOS `say`):
+  - Stille, Rauschen, Wind (bis -15 dBFS), Knackser (bis 20/s, -3 dBFS), Wind + Knackser: **0 % Fehlauslösung**.
+  - Sprache + Wind gleich laut: 97,3 % Übereinstimmung mit der sauberen Sprache; + Knackser 98,6 %;
+    + rosa Rauschen 96,2 %.
+  - Laufzeit: RTF ≈ 0,003 (1 h Sprache ≈ 11 s), Modell lädt in < 50 ms.
+- Konsequenz: Silero ist der primäre Trigger. Die Merkmals-VAD wird schlanker (Fallback ohne ML +
+  Energie-Gate gegen leise Fehlerkennungen); Wind-/Click-Vorverarbeitung nur, falls Echtmaterial es verlangt.
+- Synthetische Pseudo-Sprache wird von Silero (erwartungsgemäß) nicht als Sprache erkannt. Tests der
+  ML-VAD brauchen echte Sprachaufnahmen als Fixtures → Testmaterial aus Abschnitt 7 nötig.
+
+## 9. Stand Phase 1.1 (2026-11-27)
+
+- I/O fertig: `wav` (lesen 8/16/24/32 Int + 32 Float; schreiben 16 Bit mit TPDF-Dither, 24 Bit, 32 Float;
+  Clipping wird gezählt), `resample` (rubato 5, FFT; Länge, Tonhöhe, Pegel und Zeitlage getestet),
+  `align` (Samplerate, Mono/Stereo, Offset inkl. negativ, Längenmodi Longest/Music/Speech+Tail).
+- Silero-Modell ist ins Binary eingebettet; das Programm braucht zur Laufzeit keine Zusatzdateien.
+- Lizenzen: `cargo deny check` (nur permissive Lizenzen), `scripts/licenses.sh` erzeugt
+  `THIRD_PARTY_LICENSES.txt` (Rust-Crates + ONNX Runtime 1.31.0 inkl. Drittkomponenten + Silero).
+- Tests: 26 (mit ML) bzw. 24 (ohne ML), alle grün.
+- Nächster Schritt: 1.2 Automation aus Segmenten (Segment-Typ, CSV/Audacity-Import, Hüllkurve, Render, Mix).
+
+## 10. Plattformunabhängigkeit (2026-11-27)
+
+Anforderung: läuft auf Linux, macOS und Windows ohne nachzuinstallierende Abhängigkeiten.
+
+- **ONNX Runtime (`ort`) ersetzt durch tract** (reines Rust). Gründe: kein vorkompilierter `ort`-Build für
+  Intel-Macs; Windows-Builds linken DirectML/D3D12; Linux/macOS brauchen libstdc++/libc++; Build lädt
+  Binärdateien von einem Fremd-CDN. tract: identische Silero-Ergebnisse (max. Abweichung 8,4e-7, 0 abweichende
+  Entscheidungen), Laufzeit RTF ≈ 0,016 (1 h Sprache ≈ 1 min) – für Offline-Betrieb ausreichend.
+- Nebeneffekt: Lizenzlage einfacher (nur MIT/Apache-2.0/Unicode/zlib, kein MPL mehr), Lizenzdatei 102 KB statt 393 KB.
+- Windows: C-Runtime statisch (`.cargo/config.toml`). Linux: musl-Build, vollständig statisch.
+  macOS: Universal-Binary arm64 + x86_64.
+- Lokal geprüft: macOS arm64 und x86_64 (Rosetta): Tests grün, Binary linkt nur Systembibliotheken.
+- Noch offen: Linux und Windows auf echten Rechnern → `.github/workflows/ci.yml` (braucht GitHub-Repo).
+- Phase 4 (GUI): egui/cpal brauchen unter Linux X11/Wayland/OpenGL bzw. ALSA – auf Desktop-Systemen
+  vorhanden, aber dynamisch geladen; wird vor Phase 4 gesondert bewertet.
+
+## 11. Eigene Implementierungen statt Fremdcode (2026-11-27)
+
+- **Silero VAD selbst implementiert** (`analysis::silero`, ~250 Zeilen ohne Tests). Gewichte aus dem
+  ONNX-Modell exportiert und eingebettet. Abgleich mit tract: ≤ 1e-5, keine abweichende Entscheidung bei
+  echter Sprache; 3× schneller als tract (1 h Sprache ≈ 25 s). tract bleibt nur im Entwicklerwerkzeug
+  `tools/silero-ref`.
+- **WAV selbst implementiert**: liest RIFF/RF64/BW64, PCM 8–32 Bit, Float 32/64, EXTENSIBLE, überspringt
+  unbekannte Chunks, toleriert abgeschnittene Dateien; schreibt 16/24/32f, automatisch RF64 über 4 GB.
+  Gegenprüfung mit macOS Core Audio (afinfo/afconvert) in beide Richtungen bestanden.
+- Kern-Abhängigkeiten: **106 → 23 Crates** (nur noch rubato mit Unterbau und thiserror).
+  Lizenzdatei 27 KB. Das Feature `ml-vad` entfällt (Silero ist immer dabei).
+- Tests: 36, grün auf macOS arm64 und x86_64 (Rosetta).

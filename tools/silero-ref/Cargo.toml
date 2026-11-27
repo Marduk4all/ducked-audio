@@ -1,0 +1,12 @@
+[package]
+name = "silero-ref"
+description = "Entwicklerwerkzeug: Silero-Gewichte exportieren und eigene Implementierung gegen tract prüfen. Wird nicht ausgeliefert."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ducker-core = { workspace = true, features = ["testsignals"] }
+tract-onnx.workspace = true
+anyhow.workspace = true

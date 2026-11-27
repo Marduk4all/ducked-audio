@@ -1,0 +1,13 @@
+[package]
+name = "ducker-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "ducker"
+path = "src/main.rs"
+
+[dependencies]
+# clap, anyhow, ducker-core kommen mit Meilenstein 1.6 dazu.

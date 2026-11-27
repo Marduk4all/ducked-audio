@@ -1,0 +1,11 @@
+# Plattform-Einstellungen für eigenständige Binaries (keine nachzuinstallierenden Laufzeiten).
+
+# Windows: C-Runtime statisch einbinden → kein „Visual C++ Redistributable“ nötig.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+# Linux: Release-Builds für die Weitergabe als x86_64-/aarch64-unknown-linux-musl
+# (vollständig statisch, läuft auf jeder Distribution). musl linkt per Default statisch.

@@ -1,0 +1,67 @@
+# VoiceOver Ducker – Projektregeln
+
+Offline-Ducking von Musik unter Sprache, Rust, Linux/macOS/Windows.
+Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
+
+## Grundsatzentscheidungen
+- Ducking = **reine Breitband-Lautstärkereduktion**. Keine spektrale Bearbeitung, kein M/S.
+- Zwei Pässe: Analyse → `GainAutomation` (serialisierbares Artefakt) → Render.
+- VAD läuft nur auf der Sprachspur, über eine Analysekopie (Mono, 16 kHz). Die Analysekopie wird nie gemischt.
+- Sprach-Trigger = **Silero VAD v5, eigene Implementierung** (`analysis::silero`) + merkmalsbasierte Plausibilität.
+- **Möglichst wenig fremder Code.** Kern-Abhängigkeiten: nur `rubato` (Resampling) und `thiserror`.
+  Neue Abhängigkeiten nur nach Rückfrage; WAV und Silero sind bewusst selbst geschrieben.
+
+## Struktur
+- `crates/ducker-core` – gesamte DSP-Logik, keine CLI-/GUI-Abhängigkeiten.
+  Module: `audio` (AudioBuf), `wav` (RIFF/RF64/BW64 lesen, schreiben mit Dither, RF64 > 4 GB),
+  `resample` (rubato), `align` (Rate, Kanäle, Offset, Länge), `analysis::silero` (VAD-Netz).
+- `crates/ducker-cli` – Binary `ducker` (clap kommt mit Meilenstein 1.6).
+- `crates/ducker-gui` – erst Phase 4.
+- `tools/silero-ref` – Entwicklerwerkzeug mit tract (nicht in `default-members`, wird nie ausgeliefert):
+  exportiert Gewichte, erzeugt die Referenz-Fixture, vergleicht mit tract.
+- `assets/models/silero_vad_v5_16k.bin` – eingebettete Gewichte (eigenes `SVAD`-Format, 309 633 Parameter),
+  erzeugt aus `assets/models/silero_vad.onnx` (Silero VAD v5, MIT, github.com/snakers4/silero-vad,
+  SHA-256 `f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31`).
+- `crates/ducker-core/tests/fixtures/silero_reference.bin` – tract-Ausgabe für `silero::reference_signal()`.
+
+## Konventionen
+- Audio intern: `f32`, planar (`Vec<Vec<f32>>` pro Kanal), Zeit in Sekunden als `f64`.
+- Pegel in dB als `f32`; Umrechnung nur über zentrale Helfer.
+- Keine `unwrap()` in Library-Code außerhalb von Tests; Fehler über `thiserror`.
+- Jede DSP-Funktion bekommt Unit-Tests mit synthetischen Signalen aus `testsignals`
+  (Feature `testsignals`, in Tests automatisch verfügbar).
+- `testsignals` und `silero::reference_signal()` nicht verändern, ohne die Fixture neu zu erzeugen.
+- Kommentare und Doku auf Deutsch, Bezeichner auf Englisch.
+
+## Befehle
+- Build: `cargo build` · Tests: `cargo test` (nur Kern + CLI) · alles: `cargo test --workspace`
+- Lint: `cargo clippy --workspace --all-targets --all-features -- -D warnings` · Format: `cargo fmt --all`
+- Lizenzen: `cargo deny check` und `scripts/licenses.sh`
+- VAD-Spike: `cargo run -p ducker-core --release --example vad_spike --features testsignals -- [sprache.wav]`
+- Silero-Werkzeug (`M=assets/models/silero_vad.onnx`):
+  `cargo run --release -p silero-ref -- export $M assets/models/silero_vad_v5_16k.bin`
+  `cargo run --release -p silero-ref -- reference $M crates/ducker-core/tests/fixtures/silero_reference.bin`
+  `cargo run --release -p silero-ref -- compare $M <datei.wav>`
+
+## Silero-Implementierung
+- Netz: STFT als Faltung (Reflect-Pad 64, Kernel 256, Hop 128 → 129 × 4) → 4 × Conv1d+ReLU
+  (Strides 1,2,2,1) → LSTM-Zelle 128 (Gates i,f,g,o) → ReLU → Linear → Sigmoid.
+- Eingang je Frame: 64 Kontext-Samples + 512 neue @ 16 kHz; Zustand h, c (je 128).
+- Abgleich mit tract: Wahrscheinlichkeit ≤ 1e-5 absolut, Zustand ≤ 1e-5 relativ (c erreicht ~57).
+  Echte Sprache: max. 6,5e-6, keine abweichende Entscheidung. 3× schneller als tract (RTF ≈ 0,007).
+
+## Plattformen (Pflicht: läuft ohne nachzuinstallierende Abhängigkeiten)
+- Keine Abhängigkeit mit nativem C/C++-Code oder dynamisch geladenen Bibliotheken ohne Rückfrage.
+- macOS: Universal-Binary (arm64 + x86_64 via `lipo`), nur `/usr/lib` und `/System/Library` gelinkt, ab macOS 11.
+- Windows: `+crt-static` (siehe `.cargo/config.toml`), keine VCRUNTIME/MSVCP/UCRT-DLLs; x64 und ARM64.
+- Linux: Release als `x86_64-unknown-linux-musl`, vollständig statisch.
+- `.github/workflows/ci.yml` prüft das alles auf echten Runnern. Lokal testbar: Intel-Mac per
+  `cargo test -p ducker-core --target x86_64-apple-darwin` (läuft unter Rosetta).
+- GUI (Phase 4) wird Ausnahmen brauchen (Linux: X11/Wayland/GL, ALSA – auf Desktops vorhanden); vorher klären.
+
+## Lizenzen
+- `cargo deny check` muss grün sein (nur permissive Lizenzen erlaubt, siehe `deny.toml`).
+- Nach jeder Änderung an Abhängigkeiten: `scripts/licenses.sh` → `THIRD_PARTY_LICENSES.txt` neu erzeugen;
+  die Datei wird mit jedem weitergegebenen Binary ausgeliefert. Ab Meilenstein 1.6 im Skript
+  `crates/ducker-cli/Cargo.toml` statt `ducker-core` verwenden.
+- Keine Audiodateien mit unklarer Lizenz (z. B. macOS-`say`-Ausgaben) ins Repo legen.

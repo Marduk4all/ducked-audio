@@ -1,0 +1,102 @@
+# Baut und testet auf Linux, Windows und macOS und prüft, dass die Binaries
+# ohne nachzuinstallierende Laufzeiten/Bibliotheken laufen.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - name: Tests (glibc)
+        run: cargo test --all-features
+      - name: Statisches Release-Binary (musl)
+        run: cargo build --release --target x86_64-unknown-linux-musl -p ducker-core --example vad_spike --features testsignals
+      - name: Keine dynamischen Abhängigkeiten
+        run: |
+          B=target/x86_64-unknown-linux-musl/release/examples/vad_spike
+          file "$B"
+          file "$B" | grep -q "statically linked" || { echo "::error::Binary ist nicht statisch gelinkt"; exit 1; }
+      - name: Binary läuft (Silero eingebettet)
+        run: target/x86_64-unknown-linux-musl/release/examples/vad_spike
+      - name: Läuft auf minimalem System (Alpine, ohne Zusatzpakete)
+        run: docker run --rm -v "$PWD/target/x86_64-unknown-linux-musl/release/examples:/app" alpine:latest /app/vad_spike
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc, aarch64-pc-windows-msvc
+      - name: Tests
+        run: cargo test --all-features --target x86_64-pc-windows-msvc
+      - name: Release-Binary x64
+        run: cargo build --release --target x86_64-pc-windows-msvc -p ducker-core --example vad_spike --features testsignals
+      - name: Release-Binary ARM64 (nur Build)
+        run: cargo build --release --target aarch64-pc-windows-msvc -p ducker-core --example vad_spike --features testsignals
+      - name: Nur Windows-System-DLLs
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1).FullName
+          foreach ($exe in @("target\x86_64-pc-windows-msvc\release\examples\vad_spike.exe", "target\aarch64-pc-windows-msvc\release\examples\vad_spike.exe")) {
+            $deps = & $dumpbin /dependents $exe
+            $deps
+            $bad = $deps | Select-String -Pattern 'VCRUNTIME|MSVCP|api-ms-win-crt|ucrtbase'
+            if ($bad) { Write-Error "Unerwünschte DLL-Abhängigkeiten in ${exe}: $bad"; exit 1 }
+          }
+      - name: Binary läuft
+        run: target\x86_64-pc-windows-msvc\release\examples\vad_spike.exe
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - name: Tests (Apple Silicon)
+        run: cargo test --all-features
+      - name: Tests (Intel, unter Rosetta)
+        run: cargo test -p ducker-core --all-features --target x86_64-apple-darwin
+      - name: Universal-Binary
+        run: |
+          for t in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --target $t -p ducker-core --example vad_spike --features testsignals
+          done
+          lipo -create -output vad_spike-universal \
+            target/aarch64-apple-darwin/release/examples/vad_spike \
+            target/x86_64-apple-darwin/release/examples/vad_spike
+          lipo -info vad_spike-universal
+      - name: Nur macOS-Systembibliotheken
+        run: |
+          otool -L vad_spike-universal
+          if otool -L vad_spike-universal | tail -n +2 | grep -v -E '^\s*/(usr/lib|System/Library)/' | grep -v ':$'; then
+            echo "::error::Nicht-System-Bibliothek gelinkt"; exit 1
+          fi
+      - name: Binary läuft (arm64 und x86_64)
+        run: |
+          arch -arm64 ./vad_spike-universal
+          arch -x86_64 ./vad_spike-universal

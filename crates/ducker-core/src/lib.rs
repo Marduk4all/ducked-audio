@@ -1,0 +1,12 @@
+//! DSP-Kern des VoiceOver Duckers.
+
+pub mod align;
+pub mod analysis;
+pub mod audio;
+pub mod resample;
+pub mod wav;
+
+#[cfg(any(test, feature = "testsignals"))]
+pub mod testsignals;
+
+pub use audio::AudioBuf;

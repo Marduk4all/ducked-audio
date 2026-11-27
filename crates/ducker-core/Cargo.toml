@@ -1,0 +1,20 @@
+[package]
+name = "ducker-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+testsignals = []
+
+[dependencies]
+thiserror.workspace = true
+rubato = "5"
+
+[dev-dependencies]
+anyhow.workspace = true
+
+[[example]]
+name = "vad_spike"
+required-features = ["testsignals"]

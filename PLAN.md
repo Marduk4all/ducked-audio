@@ -302,3 +302,18 @@ Anforderung: läuft auf Linux, macOS und Windows ohne nachzuinstallierende Abhä
   keine Zipper-Sprünge, Pegel während Sprache).
 - Beobachtung: Der Mix kann nahe 0 dBFS kommen → Normalisierung + True-Peak-Limiter (Phase 2) nötig.
 - Nächster Schritt: 1.3/1.4 robuste Segmentierung (Silero + Plausibilität, Hysterese, Mindestlängen).
+
+## 13. Hörtest mit Echtmaterial (2026-11-27)
+
+- Testmaterial des Auftraggebers: 3 Sprachaufnahmen (Mono, 44,1 kHz/24 Bit, 17–42 s, starker
+  Tieffrequenzanteil durch Wind/Rumpeln) + Musikbett (6:27 min). Liegt außerhalb des Repos.
+- Silero erkennt nur 3–13 % der Dauer als Sprache; Hochpass oder Pegelanhebung ändern das kaum.
+- Hörvergleich: **automatisches Ducking (Silero, Hysterese 0,5/0,35, ≥ 200 ms) klingt richtig**;
+  Ducking über die gesamte Aufnahme ist falsch. Silero trennt Sprache und Wind auf diesem Material korrekt.
+- Folgen für 1.3/1.4:
+  - Silero ist der Trigger, die vorläufige Segmentierung ist eine gute Basis.
+  - Die merkmalsbasierte Fallback-VAD entfällt: Silero ist selbst implementiert, es gibt keinen
+    Grund mehr für einen ML-freien Betrieb. Übrig bleibt ein schlankes Energie-Gate gegen
+    Fehlauslösungen bei sehr leisen Stellen.
+  - Hochpass/Click-Unterdrückung in der Analysekopie nur, wenn Messungen einen Nutzen zeigen.
+  - Mix-Pegel: Musik ist laut, ohne Normalisierung/Limiter übersteuert der Mix → Phase 2 wichtig.

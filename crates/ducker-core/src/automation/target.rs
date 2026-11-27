@@ -82,7 +82,7 @@ pub fn duck_segments(
     let ls = Loudness::measure(speech);
     let lm = Loudness::measure(music);
     // Rückfall, falls ein Segment selbst keinen messbaren Sprachblock enthält.
-    let global_speech = ls.integrated_where(|a, b| sorted.iter().any(|s| a < s.end && b > s.start));
+    let global_speech = speech_lufs(&ls, &sorted);
 
     let mut ducks = Vec::with_capacity(bridged.len());
     let mut levels = Vec::with_capacity(bridged.len());
@@ -113,6 +113,32 @@ pub fn duck_segments(
         });
     }
     (ducks, levels)
+}
+
+/// Sprachgegatete Lautheit über alle Segmente. Gemessen wird bevorzugt über 400-ms-Blöcke,
+/// die vollständig in einem Segment liegen; gibt es keine (nur sehr kurze Segmente), über
+/// Blöcke, die mindestens zur Hälfte darin liegen, zuletzt über alle berührenden Blöcke.
+/// Stille innerhalb der Segmente entfernt das relative Gate.
+pub fn speech_lufs(l: &Loudness, segs: &[Segment]) -> Option<f64> {
+    let eps = 1e-9;
+    let overlap = |a: f64, b: f64| -> f64 {
+        segs.iter()
+            .map(|s| (b.min(s.end) - a.max(s.start)).max(0.0))
+            .sum()
+    };
+    l.integrated_where(|a, b| segs.iter().any(|s| a >= s.start - eps && b <= s.end + eps))
+        .or_else(|| l.integrated_where(|a, b| overlap(a, b) >= 0.5 * (b - a)))
+        .or_else(|| l.integrated_where(|a, b| overlap(a, b) > 0.0))
+}
+
+/// Gain (dB, ≤ 0) für den Musik-Grundpegel: Die ungeduckte Musik soll `level_lu`
+/// relativ zur Sprache liegen (z. B. −6 = sechs LU leiser als die Sprache).
+/// Ist die Musik schon leiser, bleibt sie unverändert (es wird nie angehoben).
+pub fn music_bed_gain_db(speech_lufs: Option<f64>, music_lufs: Option<f64>, level_lu: f64) -> f64 {
+    match (speech_lufs, music_lufs) {
+        (Some(sp), Some(mu)) => ((sp + level_lu) - mu).clamp(-60.0, 0.0),
+        _ => 0.0,
+    }
 }
 
 /// CSV der Segmentmessung (für `--debug` und zur Kontrolle).
@@ -299,6 +325,29 @@ mod tests {
             "{lv:?}"
         );
         assert!(lv[0].depth_db > 3.0);
+    }
+
+    #[test]
+    fn music_bed_gain_only_lowers() {
+        assert_eq!(music_bed_gain_db(Some(-24.0), Some(-12.0), -6.0), -18.0);
+        assert_eq!(music_bed_gain_db(Some(-24.0), Some(-35.0), -6.0), 0.0);
+        assert_eq!(music_bed_gain_db(None, Some(-12.0), -6.0), 0.0);
+        assert_eq!(music_bed_gain_db(Some(-24.0), None, -6.0), 0.0);
+    }
+
+    #[test]
+    fn speech_loudness_ignores_pauses() {
+        let speech = speech_track(&[(3.0, 8.0, -24.0), (20.0, 25.0, -24.0)], 30.0);
+        let segs = [Segment::new(3.0, 8.0), Segment::new(20.0, 25.0)];
+        let l = Loudness::measure(&speech);
+        let gated = speech_lufs(&l, &segs).unwrap();
+        let a = l.integrated_range(3.0, 8.0).unwrap();
+        let b = l.integrated_range(20.0, 25.0).unwrap();
+        // Liegt zwischen beiden Segmenten – die 12 s Stille dazwischen zählen nicht mit.
+        assert!(
+            gated >= a.min(b) - 0.1 && gated <= a.max(b) + 0.1,
+            "{gated} vs {a}/{b}"
+        );
     }
 
     #[test]

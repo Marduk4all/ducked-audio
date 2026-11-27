@@ -1,33 +1,39 @@
 //! Vorläufiges Werkzeug bis zum CLI (Meilenstein 1.6): Musik unter Sprache ducken.
 //!
 //!   cargo run -p ducker-core --release --example duck -- \
-//!       <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [offset_s] [absenkung] [nachlauf_s] [pausen] [ziel_lufs]
+//!       <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [option=wert …]
 //!
-//! `absenkung`: `lu12` (Default) = Lautheitsziel, Sprache 12 LU über der Musik (Tiefe je
-//! Segment automatisch, 3–24 dB); eine Zahl wie `12` = feste Absenkung in dB.
-//! `nachlauf_s`: Ausgabe endet so viele Sekunden nach Sprachende (`-` oder fehlt: volle Musiklänge).
-//! `pausen`: `zweistufig` (Default; Musik kommt in Satzpausen nur halb hoch),
-//! `langsam` (weich und langsam zurück) oder `voll` (in jeder Pause ganz zurück).
-//! `ziel_lufs`: Lautheit des Mixes (Default −16 LUFS, `aus` = nicht normalisieren);
-//! immer mit True-Peak-Limiter bei −1 dBTP.
+//! Optionen (alle optional):
+//! - `offset=3.0`       Start der Sprache in Sekunden relativ zum Musikbeginn (Default 0)
+//! - `absenkung=lu12`   Lautheitsziel: Sprache 12 LU über der Musik (Default); `absenkung=12` = feste dB
+//! - `musik=-6`         Musik-Grundpegel: ungeduckte Musik 6 LU unter der Sprache
+//!   (Default `aus`; wird nur leiser, nie lauter)
+//! - `pausen=zweistufig` `zweistufig` (Default) | `langsam` | `voll`
+//! - `nachlauf=5`       Ausgabe endet 5 s nach Sprachende (Default: volle Musiklänge)
+//! - `ziel=-16`         Lautheit des fertigen Mixes in LUFS (Default −16), `ziel=aus` = nicht normalisieren
+//! - `norm=sprache`     Ziel an den Sprachstellen messen (Default) | `mix` = über den ganzen Mix
 //!
-//! Segmente: Audacity-Labels oder CSV, Zeiten relativ zur Sprachdatei.
-//! `auto`: vorläufige Erkennung mit Silero (Schwelle + Mindestlänge); die
-//! robuste Fusion folgt in Meilenstein 1.3/1.4.
+//! Immer mit True-Peak-Limiter bei −1 dBTP.
+//! Segmente: Audacity-Labels oder CSV, Zeiten relativ zur Sprachdatei; `auto` = Silero.
 //!
 //! Ausgabe: mix.wav, music_ducked.wav (24 Bit), segments.csv, segments_audacity.txt,
-//! automation.csv (10-ms-Raster).
+//! automation.csv (10-ms-Raster), levels.csv (bei Lautheitsziel).
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use ducker_core::AudioBuf;
 use ducker_core::align::{AlignOptions, LengthMode, align};
+use ducker_core::analysis::loudness::Loudness;
 use ducker_core::analysis::silero::{FRAME, SAMPLE_RATE, SileroVad};
 use ducker_core::automation::envelope::{EnvelopeParams, GainAutomation};
 use ducker_core::automation::segments::{self, Segment};
-use ducker_core::automation::target::{LoudnessTarget, duck_segments, levels_to_csv};
-use ducker_core::finish::{FinishOptions, finish};
+use ducker_core::automation::target::{
+    LoudnessTarget, duck_segments, levels_to_csv, music_bed_gain_db, speech_lufs,
+};
+use ducker_core::dsp::db_to_lin;
+use ducker_core::finish::{FinishOptions, finish_on};
 use ducker_core::render::{apply_gain, mix};
 use ducker_core::resample::resample;
 use ducker_core::wav::{self, WriteOptions};
@@ -44,11 +50,7 @@ fn auto_segments(speech: &AudioBuf) -> Result<Vec<Segment>> {
         match start {
             None if *p >= 0.5 => start = Some(i),
             Some(s) if *p < 0.35 => {
-                segs.push(Segment {
-                    start: s as f64 * frame_s,
-                    end: i as f64 * frame_s,
-                    confidence: 1.0,
-                });
+                segs.push(Segment::new(s as f64 * frame_s, i as f64 * frame_s));
                 start = None;
             }
             _ => {}
@@ -63,73 +65,97 @@ fn auto_segments(speech: &AudioBuf) -> Result<Vec<Segment>> {
     Ok(segments::drop_short(segs, 0.2))
 }
 
+const KEYS: [&str; 7] = [
+    "offset",
+    "absenkung",
+    "musik",
+    "pausen",
+    "nachlauf",
+    "ziel",
+    "norm",
+];
+
 fn main() -> Result<()> {
     let a: Vec<String> = std::env::args().collect();
     if a.len() < 5 {
         bail!(
-            "Aufruf: duck <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [offset_s] [absenkung]"
+            "Aufruf: duck <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [option=wert …]\nOptionen: {}",
+            KEYS.join(", ")
         );
     }
-    let offset: f64 = a
-        .get(5)
-        .map(|s| s.parse())
-        .transpose()
-        .context("offset_s")?
-        .unwrap_or(0.0);
-    let mode = a.get(6).map(String::as_str).unwrap_or("lu12");
-    let gap: Option<f64> = match mode.strip_prefix("lu") {
-        Some(v) => Some(v.parse().context("absenkung: luNN")?),
-        None => None,
-    };
-    let depth: f32 = if gap.is_none() {
-        mode.parse().context("absenkung")?
+    let mut opt: HashMap<String, String> = HashMap::new();
+    for kv in &a[5..] {
+        let (k, v) = kv
+            .split_once('=')
+            .ok_or_else(|| anyhow!("Option {kv:?}: erwartet name=wert"))?;
+        if !KEYS.contains(&k) {
+            bail!("unbekannte Option {k:?} – erlaubt: {}", KEYS.join(", "));
+        }
+        opt.insert(k.to_string(), v.to_string());
+    }
+    let get = |k: &str, d: &str| opt.get(k).cloned().unwrap_or_else(|| d.to_string());
+    let num = |k: &str, v: &str| -> Result<f64> { v.parse().with_context(|| format!("{k}={v}")) };
+
+    let offset = num("offset", &get("offset", "0"))?;
+    let absenkung = get("absenkung", "lu12");
+    let gap = absenkung
+        .strip_prefix("lu")
+        .map(|v| num("absenkung", v))
+        .transpose()?;
+    let fixed_depth = if gap.is_none() {
+        num("absenkung", &absenkung)? as f32
     } else {
         0.0
     };
-    let tail: Option<f64> = a
-        .get(7)
-        .filter(|s| *s != "-")
-        .map(|s| s.parse())
-        .transpose()
-        .context("nachlauf_s")?;
-    let params = match a.get(8).map(String::as_str).unwrap_or("zweistufig") {
+    let music_level = match get("musik", "aus").as_str() {
+        "aus" => None,
+        v => Some(num("musik", v)?),
+    };
+    let params = match get("pausen", "zweistufig").as_str() {
         "zweistufig" => EnvelopeParams::two_stage(),
         "langsam" => EnvelopeParams::slow_release(),
         "voll" => EnvelopeParams::default(),
-        other => bail!("pausen: {other:?} – erlaubt sind zweistufig, langsam, voll"),
+        other => bail!("pausen={other} – erlaubt: zweistufig, langsam, voll"),
     };
-    let target_lufs: Option<f64> = match a.get(9).map(String::as_str) {
-        None => Some(-16.0),
-        Some("aus") => None,
-        Some(v) => Some(v.parse().context("ziel_lufs")?),
+    let tail = opt
+        .get("nachlauf")
+        .map(|v| num("nachlauf", v))
+        .transpose()?;
+    let target_lufs = match get("ziel", "-16").as_str() {
+        "aus" => None,
+        v => Some(num("ziel", v)?),
     };
+    let norm_on_speech = match get("norm", "sprache").as_str() {
+        "sprache" => true,
+        "mix" => false,
+        other => bail!("norm={other} – erlaubt: sprache, mix"),
+    };
+
     let out = PathBuf::from(&a[4]);
     std::fs::create_dir_all(&out)?;
-
-    let (speech, sf) = wav::read(&a[1]).with_context(|| a[1].clone())?;
-    let (music, mf) = wav::read(&a[2]).with_context(|| a[2].clone())?;
+    let (speech, _) = wav::read(&a[1]).with_context(|| a[1].clone())?;
+    let (music, _) = wav::read(&a[2]).with_context(|| a[2].clone())?;
     println!(
-        "Sprache: {:.1} s, {} Hz, {} Kanäle, {:?}\nMusik:   {:.1} s, {} Hz, {} Kanäle, {:?}",
+        "Sprache: {:.1} s, {} Hz · Musik: {:.1} s, {} Hz",
         speech.duration(),
         speech.sr,
-        speech.num_channels(),
-        sf,
         music.duration(),
-        music.sr,
-        music.num_channels(),
-        mf
+        music.sr
     );
 
     let segs = if a[3] == "auto" {
         auto_segments(&speech)?
     } else {
-        segments::read(&a[3]).map_err(|e| anyhow::anyhow!("{}: {e}", a[3]))?
+        segments::read(&a[3]).map_err(|e| anyhow!("{}: {e}", a[3]))?
     };
-    let speech_time: f64 = segs.iter().map(|s| s.duration()).sum();
-    println!("{} Segmente, {:.1} s Sprache", segs.len(), speech_time);
+    println!(
+        "{} Segmente, {:.1} s Sprache",
+        segs.len(),
+        segs.iter().map(|s| s.duration()).sum::<f64>()
+    );
 
     let length = tail.map_or(LengthMode::Longest, |tail| LengthMode::Speech { tail });
-    let al = align(
+    let mut al = align(
         &speech,
         &music,
         AlignOptions {
@@ -139,6 +165,25 @@ fn main() -> Result<()> {
         },
     )?;
     let on_music = segments::shift(&segs, offset);
+
+    // Musik-Grundpegel relativ zur Sprache
+    if let Some(level) = music_level {
+        let sp = speech_lufs(&Loudness::measure(&al.speech), &on_music);
+        let mu = Loudness::measure(&al.music).integrated();
+        let g = music_bed_gain_db(sp, mu, level);
+        let lin = db_to_lin(g) as f32;
+        al.music
+            .channels
+            .iter_mut()
+            .flatten()
+            .for_each(|v| *v *= lin);
+        println!(
+            "Musik-Grundpegel {level:+.0} LU zur Sprache: Sprache {:.1} LUFS, Musik {:.1} LUFS → Musik {g:+.1} dB",
+            sp.unwrap_or(f64::NAN),
+            mu.unwrap_or(f64::NAN)
+        );
+    }
+
     let auto = if let Some(gap_lu) = gap {
         let t = LoudnessTarget {
             gap_lu,
@@ -148,23 +193,25 @@ fn main() -> Result<()> {
         std::fs::write(out.join("levels.csv"), levels_to_csv(&levels))?;
         let d: Vec<f64> = levels.iter().map(|l| l.depth_db).collect();
         println!(
-            "Lautheitsziel {gap_lu} LU: Absenkung je Segment {:.1}–{:.1} dB (Details: levels.csv)",
+            "Lautheitsziel {gap_lu} LU: Absenkung je Segment {:.1}–{:.1} dB",
             d.iter().cloned().fold(f64::INFINITY, f64::min),
             d.iter().cloned().fold(0.0, f64::max)
         );
         GainAutomation::build(&ducks, al.music.duration(), &params)
     } else {
-        GainAutomation::from_segments(&on_music, depth, al.music.duration(), &params)
+        GainAutomation::from_segments(&on_music, fixed_depth, al.music.duration(), &params)
     };
     let ducked = apply_gain(&al.music, &auto);
     let m = mix(&al.speech, &ducked);
 
-    let (final_mix, fin) = finish(
+    let fopts = FinishOptions {
+        target_lufs,
+        ..Default::default()
+    };
+    let (final_mix, fin) = finish_on(
         &m.audio,
-        &FinishOptions {
-            target_lufs,
-            ..Default::default()
-        },
+        &fopts,
+        norm_on_speech.then_some(on_music.as_slice()),
     );
     let r1 = wav::write(out.join("mix.wav"), &final_mix, WriteOptions::default())?;
     wav::write(
@@ -179,17 +226,20 @@ fn main() -> Result<()> {
     )?;
     std::fs::write(out.join("automation.csv"), auto.to_csv(0.01))?;
 
-    let (dn, up) = auto.max_rates();
     let lufs = |v: Option<f64>| v.map_or("–".to_string(), |l| format!("{l:.1} LUFS"));
+    let ganz = Loudness::measure(&final_mix).integrated();
     println!(
-        "Mix vor Finish: {}, {:.1} dBTP\nMix fertig:     {}, {:.1} dBTP (Gain {:+.1} dB, Limiter max. {:.1} dB auf {:.1} % der Samples), {} Samples übersteuert\nAutomation: max. {dn:.1} dB/s runter, {up:.1} dB/s hoch\nAusgabe: {}",
-        lufs(fin.input_lufs),
-        fin.input_true_peak_dbtp,
-        lufs(fin.output_lufs),
+        "Mix fertig: {} an den Sprachstellen{}, ganzer Mix {}, {:.1} dBTP (Gain {:+.1} dB, Limiter max. {:.1} dB), {} Samples übersteuert\nAusgabe: {}",
+        lufs(speech_lufs(&Loudness::measure(&final_mix), &on_music)),
+        if fin.measured_on_speech {
+            " (= Ziel)"
+        } else {
+            ""
+        },
+        lufs(ganz),
         fin.output_true_peak_dbtp,
         fin.gain_db,
         fin.limiter_max_reduction_db,
-        fin.limiter_fraction * 100.0,
         r1.clipped,
         out.display()
     );

@@ -367,3 +367,19 @@ ganze Aufnahme unten“ (B). Dem Auftraggeber gefallen je nach Situation zwei da
 - Offen aus dem Plan: „slow follow“ (Tiefe innerhalb langer Segmente langsam nachführen) – erst bei Bedarf.
 - Alle Werte (Abstand, min/max, Pausentiefe, Ziel-LUFS) sind Parameter → später GUI-Regler.
 - Tests: 89.
+
+## 17. Musik-Grundpegel und Dialog-Normalisierung (2026-11-28)
+
+Wunsch: Musik generell leiser, damit die Sprache nach Normalisierung nicht zu leise klingt.
+- `target::music_bed_gain_db`: Die ungeduckte Musik wird relativ zur sprachgegateten Sprachlautheit
+  eingestellt (z. B. −6 LU), nur absenkend. Wirkt vor dem Ducking → weniger Ducking nötig.
+- `finish::finish_on(…, Some(segmente))`: Normalisierung auf die Sprachstellen („Dialog-Normalisierung“).
+  Die Sprache trifft das Ziel unabhängig vom Musikanteil. `speech_lufs` misst bevorzugt Blöcke,
+  die vollständig in Sprache liegen. Nachführung bis 4 Runden (Limiter kostet Lautheit).
+- Echtmaterial (alle drei Aufnahmen): Sprache exakt −16,0 LUFS; ganzer Mix −18,6 (Musik −6 LU) bzw.
+  −19,3 LUFS (Musik −10 LU). Mit Normalisierung über den ganzen Mix lag die Sprache bei −17,1.
+- Beobachtung: Der Limiter greift an Sprachspitzen bis 4,7 dB (Rohaufnahmen haben hohe Spitzen).
+  Abhilfe: Sprach-Leveling/Kompressor vor dem Mix – vorhanden in Leveled Audio (`compressor.rs`,
+  `leveler.rs`), Übernahme möglich.
+- `duck`-Beispiel auf benannte Optionen umgestellt (`offset=… musik=… norm=…`).
+- Tests: 92.

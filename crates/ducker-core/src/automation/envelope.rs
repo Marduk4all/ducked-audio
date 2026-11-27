@@ -22,6 +22,18 @@ use super::segments::{Segment, bridge};
 /// Auflösung der Automation: eine Stützstelle pro Millisekunde.
 pub const CONTROL_RATE: u32 = 1000;
 
+/// Verhalten der Musik in Sprechpausen, die länger als `bridge_gap` sind.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PauseMode {
+    /// Die Musik kehrt in jeder solchen Pause ganz zurück; Tempo über `hold`/`release`.
+    /// Mit langem Hold/Release ergibt das „langsam zurück“ (siehe [`EnvelopeParams::slow_release`]).
+    Full,
+    /// Zweistufig: Segmente mit Lücken unter `block_gap` bilden einen Block. Innerhalb eines
+    /// Blocks kommt die Musik in Pausen nur bis `-pause_depth_db` hoch, zwischen Blöcken ganz.
+    /// Ist die Sprachabsenkung kleiner, gilt diese (siehe [`EnvelopeParams::two_stage`]).
+    TwoStage { block_gap: f64, pause_depth_db: f32 },
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EnvelopeParams {
     /// So lange vor Sprachbeginn ist die volle Absenkung erreicht (s).
@@ -38,6 +50,8 @@ pub struct EnvelopeParams {
     pub max_down_rate: f32,
     /// Maximale Anhebgeschwindigkeit (dB/s).
     pub max_up_rate: f32,
+    /// Verhalten in längeren Sprechpausen.
+    pub pause: PauseMode,
 }
 
 impl Default for EnvelopeParams {
@@ -51,6 +65,32 @@ impl Default for EnvelopeParams {
             bridge_gap: 1.5,
             max_down_rate: 80.0,
             max_up_rate: 20.0,
+            pause: PauseMode::Full,
+        }
+    }
+}
+
+impl EnvelopeParams {
+    /// Pausen-Stil „zweistufig“: In Pausen innerhalb eines Sprachblocks (Lücken < 10 s)
+    /// kommt die Musik nur halb hoch (−6 dB), zwischen Blöcken ganz. Hörtest: Variante D.
+    pub fn two_stage() -> Self {
+        Self {
+            pause: PauseMode::TwoStage {
+                block_gap: 10.0,
+                pause_depth_db: 6.0,
+            },
+            ..Self::default()
+        }
+    }
+
+    /// Pausen-Stil „langsam zurück“: Pausen bis 3 s überbrückt, danach 1 s halten und
+    /// über 3 s weich zurückblenden. Hörtest: Variante E.
+    pub fn slow_release() -> Self {
+        Self {
+            bridge_gap: 3.0,
+            hold: 1.0,
+            release: 3.0,
+            ..Self::default()
         }
     }
 }
@@ -91,7 +131,7 @@ impl GainAutomation {
     }
 
     /// Baut die Automation aus Segmenten mit einheitlicher Tiefe.
-    /// Kurze Pausen werden gemäß `p.bridge_gap` überbrückt.
+    /// Kurze Pausen werden gemäß `p.bridge_gap` überbrückt, längere gemäß `p.pause` behandelt.
     pub fn from_segments(
         segs: &[Segment],
         depth_db: f32,
@@ -100,14 +140,27 @@ impl GainAutomation {
     ) -> Self {
         let mut sorted = segs.to_vec();
         sorted.sort_by(|a, b| a.start.total_cmp(&b.start));
-        let ducks: Vec<DuckSegment> = bridge(sorted, p.bridge_gap)
+        let duck = |s: Segment, depth_db: f32| DuckSegment {
+            start: s.start,
+            end: s.end,
+            depth_db,
+        };
+        let mut ducks: Vec<DuckSegment> = bridge(sorted.clone(), p.bridge_gap)
             .into_iter()
-            .map(|s| DuckSegment {
-                start: s.start,
-                end: s.end,
-                depth_db,
-            })
+            .map(|s| duck(s, depth_db))
             .collect();
+        if let PauseMode::TwoStage {
+            block_gap,
+            pause_depth_db,
+        } = p.pause
+        {
+            let floor = pause_depth_db.clamp(0.0, depth_db.max(0.0));
+            ducks.extend(
+                bridge(sorted, block_gap)
+                    .into_iter()
+                    .map(|s| duck(s, floor)),
+            );
+        }
         Self::from_ducks(&ducks, duration, p)
     }
 
@@ -325,6 +378,75 @@ mod tests {
         assert_eq!(a.gain_db.len(), 10_001);
         assert_eq!(a.gain_db[0], -10.0);
         assert_eq!(*a.gain_db.last().unwrap(), -10.0);
+    }
+
+    /// Typisches Muster aus dem Hörtest: Sätze mit 5–8 s Pausen, dann lange Stille.
+    fn block_with_pauses() -> Vec<Segment> {
+        vec![
+            Segment::new(2.0, 4.0),
+            Segment::new(10.0, 12.0),
+            Segment::new(17.0, 19.0),
+            Segment::new(40.0, 42.0),
+        ]
+    }
+
+    #[test]
+    fn two_stage_pauses_rise_only_halfway_within_block() {
+        let a = GainAutomation::from_segments(
+            &block_with_pauses(),
+            12.0,
+            50.0,
+            &EnvelopeParams::two_stage(),
+        );
+        assert_eq!(at(&a, 3.0), -12.0); // Sprache
+        assert_eq!(at(&a, 7.0), -6.0); // 6-s-Pause im Block: nur halb hoch
+        assert_eq!(at(&a, 14.5), -6.0);
+        assert_eq!(at(&a, 30.0), 0.0); // 21 s Lücke: neuer Block, Musik ganz zurück
+        assert_eq!(at(&a, 41.0), -12.0);
+        // nie über die Pausentiefe innerhalb des Blocks
+        assert!(a.gain_db[1600..19_300].iter().all(|g| *g <= -6.0));
+        let (dn, up) = a.max_rates();
+        assert!(dn <= 80.0 + 1e-3 && up <= 20.0 + 1e-3);
+    }
+
+    #[test]
+    fn two_stage_pause_depth_never_exceeds_speech_depth() {
+        let a = GainAutomation::from_segments(
+            &block_with_pauses(),
+            4.0,
+            50.0,
+            &EnvelopeParams::two_stage(),
+        );
+        assert_eq!(at(&a, 7.0), -4.0);
+        assert!(a.gain_db.iter().all(|g| *g >= -4.0));
+    }
+
+    #[test]
+    fn slow_release_rises_gradually_in_pauses() {
+        let a = GainAutomation::from_segments(
+            &block_with_pauses(),
+            12.0,
+            50.0,
+            &EnvelopeParams::slow_release(),
+        );
+        assert_eq!(at(&a, 4.9), -12.0); // 1 s Hold
+        let mid = at(&a, 6.5); // halb durch das 3-s-Release
+        assert!((mid + 6.0).abs() < 0.1, "{mid}");
+        assert!(at(&a, 8.5) > -1.0); // vor dem nächsten Satz fast zurück
+        assert_eq!(at(&a, 30.0), 0.0);
+        // langsamer als der Standard
+        let (_, up) = a.max_rates();
+        assert!(
+            up <= 12.0 * std::f32::consts::PI / (2.0 * 3.0) + 0.1,
+            "{up}"
+        );
+    }
+
+    #[test]
+    fn pause_styles_differ_from_full_return() {
+        let segs = block_with_pauses();
+        let full = GainAutomation::from_segments(&segs, 12.0, 50.0, &p());
+        assert_eq!(at(&full, 7.0), 0.0); // Standard: Musik in 6-s-Pause ganz zurück
     }
 
     #[test]

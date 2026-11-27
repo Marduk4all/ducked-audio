@@ -1,9 +1,11 @@
 //! Vorläufiges Werkzeug bis zum CLI (Meilenstein 1.6): Musik unter Sprache ducken.
 //!
 //!   cargo run -p ducker-core --release --example duck -- \
-//!       <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [offset_s] [tiefe_db] [nachlauf_s]
+//!       <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [offset_s] [tiefe_db] [nachlauf_s] [pausen]
 //!
-//! `nachlauf_s`: Ausgabe endet so viele Sekunden nach Sprachende (Default: volle Musiklänge).
+//! `nachlauf_s`: Ausgabe endet so viele Sekunden nach Sprachende (`-` oder fehlt: volle Musiklänge).
+//! `pausen`: `zweistufig` (Default; Musik kommt in Satzpausen nur halb hoch),
+//! `langsam` (weich und langsam zurück) oder `voll` (in jeder Pause ganz zurück).
 //!
 //! Segmente: Audacity-Labels oder CSV, Zeiten relativ zur Sprachdatei.
 //! `auto`: vorläufige Erkennung mit Silero (Schwelle + Mindestlänge); die
@@ -76,9 +78,16 @@ fn main() -> Result<()> {
         .unwrap_or(12.0);
     let tail: Option<f64> = a
         .get(7)
+        .filter(|s| *s != "-")
         .map(|s| s.parse())
         .transpose()
         .context("nachlauf_s")?;
+    let params = match a.get(8).map(String::as_str).unwrap_or("zweistufig") {
+        "zweistufig" => EnvelopeParams::two_stage(),
+        "langsam" => EnvelopeParams::slow_release(),
+        "voll" => EnvelopeParams::default(),
+        other => bail!("pausen: {other:?} – erlaubt sind zweistufig, langsam, voll"),
+    };
     let out = PathBuf::from(&a[4]);
     std::fs::create_dir_all(&out)?;
 
@@ -115,7 +124,6 @@ fn main() -> Result<()> {
         },
     )?;
     let on_music = segments::shift(&segs, offset);
-    let params = EnvelopeParams::default();
     let auto = GainAutomation::from_segments(&on_music, depth, al.music.duration(), &params);
     let ducked = apply_gain(&al.music, &auto);
     let m = mix(&al.speech, &ducked);

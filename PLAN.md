@@ -317,3 +317,17 @@ Anforderung: läuft auf Linux, macOS und Windows ohne nachzuinstallierende Abhä
     Fehlauslösungen bei sehr leisen Stellen.
   - Hochpass/Click-Unterdrückung in der Analysekopie nur, wenn Messungen einen Nutzen zeigen.
   - Mix-Pegel: Musik ist laut, ohne Normalisierung/Limiter übersteuert der Mix → Phase 2 wichtig.
+
+## 14. Pausen-Stile (2026-11-27)
+
+Hörtest mit drei Mittelwegen zwischen „Musik kommt in jeder Pause hoch“ (A) und „Musik bleibt die
+ganze Aufnahme unten“ (B). Dem Auftraggeber gefallen je nach Situation zwei davon, daher als Option:
+
+- `PauseMode::TwoStage` / `EnvelopeParams::two_stage()` – **zweistufig** (Variante D): Sätze mit Lücken
+  < 10 s bilden einen Block; in Pausen innerhalb des Blocks kommt die Musik nur bis −6 dB hoch,
+  zwischen Blöcken ganz. Pausentiefe wird nie größer als die Sprachabsenkung.
+- `EnvelopeParams::slow_release()` – **langsam zurück** (Variante E): Pausen bis 3 s überbrückt,
+  1 s Hold, 3 s Release.
+- `PauseMode::Full` mit Standardwerten bleibt als „voll“ (Variante A) erhalten.
+- Eingebaute Stile reproduzieren die gehörten Varianten exakt (≤ 0,0005 dB, CSV-Rundung).
+- CLI (1.6) und GUI (Phase 4) bekommen dafür einen Schalter; vorläufig: 8. Argument des `duck`-Beispiels.

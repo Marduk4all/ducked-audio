@@ -331,3 +331,20 @@ ganze Aufnahme unten“ (B). Dem Auftraggeber gefallen je nach Situation zwei da
 - `PauseMode::Full` mit Standardwerten bleibt als „voll“ (Variante A) erhalten.
 - Eingebaute Stile reproduzieren die gehörten Varianten exakt (≤ 0,0005 dB, CSV-Rundung).
 - CLI (1.6) und GUI (Phase 4) bekommen dafür einen Schalter; vorläufig: 8. Argument des `duck`-Beispiels.
+
+## 15. Phase 2 (Kern): Lautheit, Normalisierung, Limiter (2026-11-27)
+
+- **True-Peak-Limiter + Oversampler aus Leveled Audio übernommen** (unverändert bis auf Importpfade,
+  inkl. Tests; Herkunft im Quelltext und in THIRD_PARTY_LICENSES).
+- **Eigene LUFS-Messung** (`analysis::loudness`, BS.1770-4): Integrated mit Gating, Momentary, Short-Term,
+  Lautheit über ausgewählte Blöcke (für sprachgegatete Messung in 1.5), True Peak. EBU-Tech-3341-Fälle 1–4
+  auf ±0,1 LU bei 44,1/48/96 kHz. Abgleich mit `ebur128` (Werkzeug `tools/loudness-ref`): 0,000 LU
+  Abweichung auf synthetischen Signalen und allen Echt-Dateien, True Peak ≤ 0,03 dB.
+- `finish`: Normalisierung auf Ziel (Podcast −16, Streaming −14, Rundfunk −23 LUFS) + Limiter −1 dBTP,
+  mit einmaliger Nachführung, falls der Limiter Lautheit kostet. Report vorher/nachher.
+- Echtmaterial: Musik.wav liegt bei −12,1 LUFS und +0,45 dBTP (übersteuert schon in der Quelle).
+  Fertige Mixe treffen −16,0 LUFS / −1,1 dBTP.
+- **Befund für 1.5:** Mit fester Absenkung (12 dB) liegt die Musik während der Sprache nur 4,9 LU unter
+  der Sprache (Sprache −22,3, Musik −27,2 LUFS). Ziel laut Konzept: 10–15 LU. Das lautheitsbasierte Ziel
+  (1.5) ist damit der nächste wichtige Schritt; die Messbausteine dafür sind jetzt vorhanden.
+- Tests: 82.

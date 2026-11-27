@@ -1,0 +1,12 @@
+[package]
+name = "loudness-ref"
+description = "Entwicklerwerkzeug: eigene LUFS-/True-Peak-Messung gegen das Crate ebur128 prüfen. Wird nicht ausgeliefert."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ducker-core = { workspace = true, features = ["testsignals"] }
+ebur128 = "0.1"
+anyhow.workspace = true

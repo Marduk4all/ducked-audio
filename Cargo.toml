@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/ducker-core", "crates/ducker-cli", "tools/silero-ref"]
+members = ["crates/ducker-core", "crates/ducker-cli", "tools/silero-ref", "tools/loudness-ref"]
 # Das Referenzwerkzeug (mit tract) wird nur bei Bedarf gebaut, nie ausgeliefert.
 default-members = ["crates/ducker-core", "crates/ducker-cli"]
 

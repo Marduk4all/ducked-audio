@@ -1,11 +1,13 @@
 //! Vorläufiges Werkzeug bis zum CLI (Meilenstein 1.6): Musik unter Sprache ducken.
 //!
 //!   cargo run -p ducker-core --release --example duck -- \
-//!       <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [offset_s] [tiefe_db] [nachlauf_s] [pausen]
+//!       <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [offset_s] [tiefe_db] [nachlauf_s] [pausen] [ziel_lufs]
 //!
 //! `nachlauf_s`: Ausgabe endet so viele Sekunden nach Sprachende (`-` oder fehlt: volle Musiklänge).
 //! `pausen`: `zweistufig` (Default; Musik kommt in Satzpausen nur halb hoch),
 //! `langsam` (weich und langsam zurück) oder `voll` (in jeder Pause ganz zurück).
+//! `ziel_lufs`: Lautheit des Mixes (Default −16 LUFS, `aus` = nicht normalisieren);
+//! immer mit True-Peak-Limiter bei −1 dBTP.
 //!
 //! Segmente: Audacity-Labels oder CSV, Zeiten relativ zur Sprachdatei.
 //! `auto`: vorläufige Erkennung mit Silero (Schwelle + Mindestlänge); die
@@ -22,6 +24,7 @@ use ducker_core::align::{AlignOptions, LengthMode, align};
 use ducker_core::analysis::silero::{FRAME, SAMPLE_RATE, SileroVad};
 use ducker_core::automation::envelope::{EnvelopeParams, GainAutomation};
 use ducker_core::automation::segments::{self, Segment};
+use ducker_core::finish::{FinishOptions, finish};
 use ducker_core::render::{apply_gain, mix};
 use ducker_core::resample::resample;
 use ducker_core::wav::{self, WriteOptions};
@@ -88,6 +91,11 @@ fn main() -> Result<()> {
         "voll" => EnvelopeParams::default(),
         other => bail!("pausen: {other:?} – erlaubt sind zweistufig, langsam, voll"),
     };
+    let target_lufs: Option<f64> = match a.get(9).map(String::as_str) {
+        None => Some(-16.0),
+        Some("aus") => None,
+        Some(v) => Some(v.parse().context("ziel_lufs")?),
+    };
     let out = PathBuf::from(&a[4]);
     std::fs::create_dir_all(&out)?;
 
@@ -128,7 +136,14 @@ fn main() -> Result<()> {
     let ducked = apply_gain(&al.music, &auto);
     let m = mix(&al.speech, &ducked);
 
-    let r1 = wav::write(out.join("mix.wav"), &m.audio, WriteOptions::default())?;
+    let (final_mix, fin) = finish(
+        &m.audio,
+        &FinishOptions {
+            target_lufs,
+            ..Default::default()
+        },
+    );
+    let r1 = wav::write(out.join("mix.wav"), &final_mix, WriteOptions::default())?;
     wav::write(
         out.join("music_ducked.wav"),
         &ducked,
@@ -142,10 +157,16 @@ fn main() -> Result<()> {
     std::fs::write(out.join("automation.csv"), auto.to_csv(0.01))?;
 
     let (dn, up) = auto.max_rates();
+    let lufs = |v: Option<f64>| v.map_or("–".to_string(), |l| format!("{l:.1} LUFS"));
     println!(
-        "Mix: {:.1} s, Spitze {:.2} dBFS, {} Samples über 0 dBFS (begrenzt)\nAutomation: max. {dn:.1} dB/s runter, {up:.1} dB/s hoch\nAusgabe: {}",
-        m.audio.duration(),
-        20.0 * m.peak.max(1e-9).log10(),
+        "Mix vor Finish: {}, {:.1} dBTP\nMix fertig:     {}, {:.1} dBTP (Gain {:+.1} dB, Limiter max. {:.1} dB auf {:.1} % der Samples), {} Samples übersteuert\nAutomation: max. {dn:.1} dB/s runter, {up:.1} dB/s hoch\nAusgabe: {}",
+        lufs(fin.input_lufs),
+        fin.input_true_peak_dbtp,
+        lufs(fin.output_lufs),
+        fin.output_true_peak_dbtp,
+        fin.gain_db,
+        fin.limiter_max_reduction_db,
+        fin.limiter_fraction * 100.0,
         r1.clipped,
         out.display()
     );

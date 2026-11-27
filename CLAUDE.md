@@ -16,9 +16,12 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
   Module: `audio` (AudioBuf), `wav` (RIFF/RF64/BW64 lesen, schreiben mit Dither, RF64 > 4 GB),
   `resample` (rubato), `align` (Rate, Kanäle, Offset, Länge), `analysis::silero` (VAD-Netz),
   `automation::segments` (Segmente, Import Audacity/CSV, Überbrückung), `automation::envelope`
-  (GainAutomation, 1 ms Raster, Raised Cosine, Slew-Limit nur nach unten), `render` (Gain anwenden, Mix).
+  (GainAutomation, 1 ms Raster, Raised Cosine, Slew-Limit nur nach unten, `PauseMode`), `render` (Gain anwenden, Mix),
+  `analysis::loudness` (eigene BS.1770-Messung: Integrated, Momentary, Short-Term, bereichs-/sprachgegatet, True Peak),
+  `dsp` (True-Peak-Limiter + Oversampler aus Leveled Audio), `finish` (Normalisierung + Limiter).
 - `crates/ducker-cli` – Binary `ducker` (clap kommt mit Meilenstein 1.6).
 - `crates/ducker-gui` – erst Phase 4.
+- `tools/loudness-ref` – Entwicklerwerkzeug mit `ebur128`: prüft unsere Lautheitsmessung (nie ausgeliefert).
 - `tools/silero-ref` – Entwicklerwerkzeug mit tract (nicht in `default-members`, wird nie ausgeliefert):
   exportiert Gewichte, erzeugt die Referenz-Fixture, vergleicht mit tract.
 - `assets/models/silero_vad_v5_16k.bin` – eingebettete Gewichte (eigenes `SVAD`-Format, 309 633 Parameter),
@@ -41,6 +44,7 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - Lizenzen: `cargo deny check` und `scripts/licenses.sh`
 - VAD-Spike: `cargo run -p ducker-core --release --example vad_spike --features testsignals -- [sprache.wav]`
 - Ducken (bis CLI fertig): `cargo run -p ducker-core --release --example duck -- <sprache.wav> <musik.wav> <segmente.txt|auto> <ordner> [offset_s] [tiefe_db]`
+- Lautheit gegen ebur128 prüfen: `cargo run --release -p loudness-ref -- [datei.wav …]`
 - Silero-Werkzeug (`M=assets/models/silero_vad.onnx`):
   `cargo run --release -p silero-ref -- export $M assets/models/silero_vad_v5_16k.bin`
   `cargo run --release -p silero-ref -- reference $M crates/ducker-core/tests/fixtures/silero_reference.bin`
@@ -68,3 +72,8 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
   die Datei wird mit jedem weitergegebenen Binary ausgeliefert. Ab Meilenstein 1.6 im Skript
   `crates/ducker-cli/Cargo.toml` statt `ducker-core` verwenden.
 - Keine Audiodateien mit unklarer Lizenz (z. B. macOS-`say`-Ausgaben) ins Repo legen.
+
+## Verwandtes Projekt
+- **Leveled Audio** (eigenes Projekt, MIT OR Apache-2.0): https://github.com/Marduk4all/leveled-audio,
+  lokal unter `/Volumes/2TB extern/Claude Projekte/2026 Test`. Quelle für Limiter/Oversampler und
+  Vorlage für GUI (Phase 4), Batch, Presets und Report. Code wird kopiert (mit Herkunftsvermerk), nicht verlinkt.

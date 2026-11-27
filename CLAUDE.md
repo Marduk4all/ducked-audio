@@ -14,7 +14,9 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 ## Struktur
 - `crates/ducker-core` – gesamte DSP-Logik, keine CLI-/GUI-Abhängigkeiten.
   Module: `audio` (AudioBuf), `wav` (RIFF/RF64/BW64 lesen, schreiben mit Dither, RF64 > 4 GB),
-  `resample` (rubato), `align` (Rate, Kanäle, Offset, Länge), `analysis::silero` (VAD-Netz).
+  `resample` (rubato), `align` (Rate, Kanäle, Offset, Länge), `analysis::silero` (VAD-Netz),
+  `automation::segments` (Segmente, Import Audacity/CSV, Überbrückung), `automation::envelope`
+  (GainAutomation, 1 ms Raster, Raised Cosine, Slew-Limit nur nach unten), `render` (Gain anwenden, Mix).
 - `crates/ducker-cli` – Binary `ducker` (clap kommt mit Meilenstein 1.6).
 - `crates/ducker-gui` – erst Phase 4.
 - `tools/silero-ref` – Entwicklerwerkzeug mit tract (nicht in `default-members`, wird nie ausgeliefert):
@@ -38,6 +40,7 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - Lint: `cargo clippy --workspace --all-targets --all-features -- -D warnings` · Format: `cargo fmt --all`
 - Lizenzen: `cargo deny check` und `scripts/licenses.sh`
 - VAD-Spike: `cargo run -p ducker-core --release --example vad_spike --features testsignals -- [sprache.wav]`
+- Ducken (bis CLI fertig): `cargo run -p ducker-core --release --example duck -- <sprache.wav> <musik.wav> <segmente.txt|auto> <ordner> [offset_s] [tiefe_db]`
 - Silero-Werkzeug (`M=assets/models/silero_vad.onnx`):
   `cargo run --release -p silero-ref -- export $M assets/models/silero_vad_v5_16k.bin`
   `cargo run --release -p silero-ref -- reference $M crates/ducker-core/tests/fixtures/silero_reference.bin`

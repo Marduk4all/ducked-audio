@@ -286,3 +286,19 @@ Anforderung: läuft auf Linux, macOS und Windows ohne nachzuinstallierende Abhä
 - Kern-Abhängigkeiten: **106 → 23 Crates** (nur noch rubato mit Unterbau und thiserror).
   Lizenzdatei 27 KB. Das Feature `ml-vad` entfällt (Silero ist immer dabei).
 - Tests: 36, grün auf macOS arm64 und x86_64 (Rosetta).
+
+## 12. Stand Meilenstein 1.2 (2026-11-27)
+
+- `automation::segments`: Segment-Typ, Import von Audacity-Labels und CSV (auch `;` + Dezimalkomma),
+  Export CSV/Audacity, Normalisieren, Überbrücken kurzer Pausen, Verschieben auf die Musik-Zeitachse.
+- `automation::envelope`: `GainAutomation` (1-ms-Raster) mit Pre-Roll, Attack, Hold, Release
+  (Raised Cosine im dB-Bereich), Überlappung per Minimum, individuelle Tiefe pro Segment (`DuckSegment`,
+  vorbereitet für 1.5), Slew-Limit, das nur absenkt (volle Tiefe zu Sprachbeginn bleibt garantiert).
+- `render`: Gain pro Sample interpoliert anwenden, Mischen mit Peak-/Übersteuerungsbericht.
+- Beispielprogramm `duck` (Vorläufer des CLI): manuelle Segmente oder `auto` (vorläufig: Silero mit
+  Hysterese 0,5/0,35 und 200 ms Mindestlänge). Mit echter Sprache geprüft: Pre-Roll, Pausenüberbrückung,
+  weiches Release wie spezifiziert.
+- Tests: 58 (u. a. Pre-Roll, Slew-Grenzen auch bei harten Kanten, Pausen < 1,5 s bleiben unten,
+  keine Zipper-Sprünge, Pegel während Sprache).
+- Beobachtung: Der Mix kann nahe 0 dBFS kommen → Normalisierung + True-Peak-Limiter (Phase 2) nötig.
+- Nächster Schritt: 1.3/1.4 robuste Segmentierung (Silero + Plausibilität, Hysterese, Mindestlängen).

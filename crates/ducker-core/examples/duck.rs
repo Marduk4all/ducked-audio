@@ -1,7 +1,9 @@
 //! Vorläufiges Werkzeug bis zum CLI (Meilenstein 1.6): Musik unter Sprache ducken.
 //!
 //!   cargo run -p ducker-core --release --example duck -- \
-//!       <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [offset_s] [tiefe_db]
+//!       <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [offset_s] [tiefe_db] [nachlauf_s]
+//!
+//! `nachlauf_s`: Ausgabe endet so viele Sekunden nach Sprachende (Default: volle Musiklänge).
 //!
 //! Segmente: Audacity-Labels oder CSV, Zeiten relativ zur Sprachdatei.
 //! `auto`: vorläufige Erkennung mit Silero (Schwelle + Mindestlänge); die
@@ -14,7 +16,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
 use ducker_core::AudioBuf;
-use ducker_core::align::{AlignOptions, align};
+use ducker_core::align::{AlignOptions, LengthMode, align};
 use ducker_core::analysis::silero::{FRAME, SAMPLE_RATE, SileroVad};
 use ducker_core::automation::envelope::{EnvelopeParams, GainAutomation};
 use ducker_core::automation::segments::{self, Segment};
@@ -72,6 +74,11 @@ fn main() -> Result<()> {
         .transpose()
         .context("tiefe_db")?
         .unwrap_or(12.0);
+    let tail: Option<f64> = a
+        .get(7)
+        .map(|s| s.parse())
+        .transpose()
+        .context("nachlauf_s")?;
     let out = PathBuf::from(&a[4]);
     std::fs::create_dir_all(&out)?;
 
@@ -97,11 +104,13 @@ fn main() -> Result<()> {
     let speech_time: f64 = segs.iter().map(|s| s.duration()).sum();
     println!("{} Segmente, {:.1} s Sprache", segs.len(), speech_time);
 
+    let length = tail.map_or(LengthMode::Longest, |tail| LengthMode::Speech { tail });
     let al = align(
         &speech,
         &music,
         AlignOptions {
             offset,
+            length,
             ..Default::default()
         },
     )?;

@@ -17,7 +17,7 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
   `resample` (rubato), `align` (Rate, Kanäle, Offset, Länge), `analysis::silero` (VAD-Netz),
   `automation::segments` (Segmente, Import Audacity/CSV, Überbrückung), `automation::envelope`
   (GainAutomation, 1 ms Raster, Raised Cosine, Slew-Limit nur nach unten, `PauseMode`), `render` (Gain anwenden, Mix),
-  `analysis::loudness` (eigene BS.1770-Messung: Integrated, Momentary, Short-Term, bereichs-/sprachgegatet, True Peak),
+  `automation::target` (Lautheitsziel: Tiefe je Segment aus LU-Abstand), `analysis::loudness` (eigene BS.1770-Messung: Integrated, Momentary, Short-Term, bereichs-/sprachgegatet, True Peak),
   `dsp` (True-Peak-Limiter + Oversampler aus Leveled Audio), `finish` (Normalisierung + Limiter).
 - `crates/ducker-cli` – Binary `ducker` (clap kommt mit Meilenstein 1.6).
 - `crates/ducker-gui` – erst Phase 4.

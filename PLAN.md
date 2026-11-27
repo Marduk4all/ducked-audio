@@ -348,3 +348,22 @@ ganze Aufnahme unten“ (B). Dem Auftraggeber gefallen je nach Situation zwei da
   der Sprache (Sprache −22,3, Musik −27,2 LUFS). Ziel laut Konzept: 10–15 LU. Das lautheitsbasierte Ziel
   (1.5) ist damit der nächste wichtige Schritt; die Messbausteine dafür sind jetzt vorhanden.
 - Tests: 82.
+
+## 16. Meilenstein 1.5: Lautheitsziel (2026-11-28)
+
+- `automation::target::duck_segments`: Tiefe je (überbrücktem) Sprachsegment =
+  clamp(L_Musik − (L_Sprache − Abstand), min, max); Default Abstand 12 LU, 3–24 dB.
+  Sprache gegatet im Segment, Musik inkl. Pre-Roll; Segmente < 400 ms mit erweitertem Messfenster;
+  stille Musik → Mindestabsenkung. Report je Segment (`SegmentLevel`, `levels.csv`).
+- `GainAutomation::build`: Automation aus Segmenten mit individueller Tiefe; verschmolzene Segmente
+  bekommen die größte Tiefe. Zweistufiger Pausen-Stil jetzt **relativ** (`pause_fraction` 0,5 = halbe
+  Tiefe; bei 12 dB identisch zur gehörten Variante D).
+- Echtmaterial (alle drei Aufnahmen im Musikbett): Abstand Sprache/Musik **12,6 LU** (vorher 4,9 LU mit
+  fester Absenkung), je Segment 9,7–12,8 LU (unter 12 nur dort, wo 24 dB Höchstabsenkung greift).
+  Absenkung je Segment 15,5–24 dB.
+- Beobachtung: Die Normalisierung misst den ganzen Mix inkl. reiner Musikteile. Bei langen, lauten
+  Musikpassagen landet die Sprache dadurch leiser als das Ziel. Option für später: Normalisierung auf
+  die Sprachanteile („Dialog-Normalisierung“).
+- Offen aus dem Plan: „slow follow“ (Tiefe innerhalb langer Segmente langsam nachführen) – erst bei Bedarf.
+- Alle Werte (Abstand, min/max, Pausentiefe, Ziel-LUFS) sind Parameter → später GUI-Regler.
+- Tests: 89.

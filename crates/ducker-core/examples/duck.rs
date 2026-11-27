@@ -1,8 +1,10 @@
 //! Vorläufiges Werkzeug bis zum CLI (Meilenstein 1.6): Musik unter Sprache ducken.
 //!
 //!   cargo run -p ducker-core --release --example duck -- \
-//!       <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [offset_s] [tiefe_db] [nachlauf_s] [pausen] [ziel_lufs]
+//!       <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [offset_s] [absenkung] [nachlauf_s] [pausen] [ziel_lufs]
 //!
+//! `absenkung`: `lu12` (Default) = Lautheitsziel, Sprache 12 LU über der Musik (Tiefe je
+//! Segment automatisch, 3–24 dB); eine Zahl wie `12` = feste Absenkung in dB.
 //! `nachlauf_s`: Ausgabe endet so viele Sekunden nach Sprachende (`-` oder fehlt: volle Musiklänge).
 //! `pausen`: `zweistufig` (Default; Musik kommt in Satzpausen nur halb hoch),
 //! `langsam` (weich und langsam zurück) oder `voll` (in jeder Pause ganz zurück).
@@ -24,6 +26,7 @@ use ducker_core::align::{AlignOptions, LengthMode, align};
 use ducker_core::analysis::silero::{FRAME, SAMPLE_RATE, SileroVad};
 use ducker_core::automation::envelope::{EnvelopeParams, GainAutomation};
 use ducker_core::automation::segments::{self, Segment};
+use ducker_core::automation::target::{LoudnessTarget, duck_segments, levels_to_csv};
 use ducker_core::finish::{FinishOptions, finish};
 use ducker_core::render::{apply_gain, mix};
 use ducker_core::resample::resample;
@@ -64,7 +67,7 @@ fn main() -> Result<()> {
     let a: Vec<String> = std::env::args().collect();
     if a.len() < 5 {
         bail!(
-            "Aufruf: duck <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [offset_s] [tiefe_db]"
+            "Aufruf: duck <sprache.wav> <musik.wav> <segmente.txt|auto> <ausgabeordner> [offset_s] [absenkung]"
         );
     }
     let offset: f64 = a
@@ -73,12 +76,16 @@ fn main() -> Result<()> {
         .transpose()
         .context("offset_s")?
         .unwrap_or(0.0);
-    let depth: f32 = a
-        .get(6)
-        .map(|s| s.parse())
-        .transpose()
-        .context("tiefe_db")?
-        .unwrap_or(12.0);
+    let mode = a.get(6).map(String::as_str).unwrap_or("lu12");
+    let gap: Option<f64> = match mode.strip_prefix("lu") {
+        Some(v) => Some(v.parse().context("absenkung: luNN")?),
+        None => None,
+    };
+    let depth: f32 = if gap.is_none() {
+        mode.parse().context("absenkung")?
+    } else {
+        0.0
+    };
     let tail: Option<f64> = a
         .get(7)
         .filter(|s| *s != "-")
@@ -132,7 +139,23 @@ fn main() -> Result<()> {
         },
     )?;
     let on_music = segments::shift(&segs, offset);
-    let auto = GainAutomation::from_segments(&on_music, depth, al.music.duration(), &params);
+    let auto = if let Some(gap_lu) = gap {
+        let t = LoudnessTarget {
+            gap_lu,
+            ..Default::default()
+        };
+        let (ducks, levels) = duck_segments(&on_music, &al.speech, &al.music, &params, &t);
+        std::fs::write(out.join("levels.csv"), levels_to_csv(&levels))?;
+        let d: Vec<f64> = levels.iter().map(|l| l.depth_db).collect();
+        println!(
+            "Lautheitsziel {gap_lu} LU: Absenkung je Segment {:.1}–{:.1} dB (Details: levels.csv)",
+            d.iter().cloned().fold(f64::INFINITY, f64::min),
+            d.iter().cloned().fold(0.0, f64::max)
+        );
+        GainAutomation::build(&ducks, al.music.duration(), &params)
+    } else {
+        GainAutomation::from_segments(&on_music, depth, al.music.duration(), &params)
+    };
     let ducked = apply_gain(&al.music, &auto);
     let m = mix(&al.speech, &ducked);
 

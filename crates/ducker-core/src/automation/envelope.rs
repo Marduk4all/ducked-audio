@@ -17,7 +17,7 @@
 
 use std::fmt::Write as _;
 
-use super::segments::{Segment, bridge};
+use super::segments::Segment;
 
 /// Auflösung der Automation: eine Stützstelle pro Millisekunde.
 pub const CONTROL_RATE: u32 = 1000;
@@ -29,9 +29,9 @@ pub enum PauseMode {
     /// Mit langem Hold/Release ergibt das „langsam zurück“ (siehe [`EnvelopeParams::slow_release`]).
     Full,
     /// Zweistufig: Segmente mit Lücken unter `block_gap` bilden einen Block. Innerhalb eines
-    /// Blocks kommt die Musik in Pausen nur bis `-pause_depth_db` hoch, zwischen Blöcken ganz.
-    /// Ist die Sprachabsenkung kleiner, gilt diese (siehe [`EnvelopeParams::two_stage`]).
-    TwoStage { block_gap: f64, pause_depth_db: f32 },
+    /// Blocks bleibt die Musik in Pausen um `pause_fraction` × (größte Absenkung im Block)
+    /// unten, zwischen Blöcken kommt sie ganz zurück (siehe [`EnvelopeParams::two_stage`]).
+    TwoStage { block_gap: f64, pause_fraction: f32 },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -72,12 +72,13 @@ impl Default for EnvelopeParams {
 
 impl EnvelopeParams {
     /// Pausen-Stil „zweistufig“: In Pausen innerhalb eines Sprachblocks (Lücken < 10 s)
-    /// kommt die Musik nur halb hoch (−6 dB), zwischen Blöcken ganz. Hörtest: Variante D.
+    /// bleibt die Musik halb so tief abgesenkt wie während der Sprache, zwischen Blöcken
+    /// kommt sie ganz zurück. Hörtest: Variante D (12 dB Sprache, 6 dB Pause).
     pub fn two_stage() -> Self {
         Self {
             pause: PauseMode::TwoStage {
                 block_gap: 10.0,
-                pause_depth_db: 6.0,
+                pause_fraction: 0.5,
             },
             ..Self::default()
         }
@@ -110,6 +111,23 @@ pub struct GainAutomation {
     pub gain_db: Vec<f32>,
 }
 
+/// Sortiert und verschmilzt Segmente mit Lücke < `gap`; Tiefe = Maximum der Beteiligten.
+pub fn bridge_ducks(ducks: &[DuckSegment], gap: f64) -> Vec<DuckSegment> {
+    let mut sorted: Vec<DuckSegment> = ducks.iter().copied().filter(|d| d.end > d.start).collect();
+    sorted.sort_by(|a, b| a.start.total_cmp(&b.start));
+    let mut out: Vec<DuckSegment> = Vec::with_capacity(sorted.len());
+    for d in sorted {
+        match out.last_mut() {
+            Some(last) if d.start - last.end < gap || d.start <= last.end => {
+                last.end = last.end.max(d.end);
+                last.depth_db = last.depth_db.max(d.depth_db);
+            }
+            _ => out.push(d),
+        }
+    }
+    out
+}
+
 /// Raised Cosine: 0 → 1 für x in [0, 1].
 fn s_curve(x: f64) -> f64 {
     let x = x.clamp(0.0, 1.0);
@@ -138,30 +156,38 @@ impl GainAutomation {
         duration: f64,
         p: &EnvelopeParams,
     ) -> Self {
-        let mut sorted = segs.to_vec();
-        sorted.sort_by(|a, b| a.start.total_cmp(&b.start));
-        let duck = |s: Segment, depth_db: f32| DuckSegment {
-            start: s.start,
-            end: s.end,
-            depth_db,
-        };
-        let mut ducks: Vec<DuckSegment> = bridge(sorted.clone(), p.bridge_gap)
-            .into_iter()
-            .map(|s| duck(s, depth_db))
+        let ducks: Vec<DuckSegment> = segs
+            .iter()
+            .map(|s| DuckSegment {
+                start: s.start,
+                end: s.end,
+                depth_db,
+            })
             .collect();
+        Self::build(&ducks, duration, p)
+    }
+
+    /// Baut die Automation aus Segmenten mit individueller Tiefe (z. B. aus dem
+    /// Lautheitsziel). Überbrückt Pausen gemäß `p.bridge_gap` (verschmolzene Segmente
+    /// erhalten die größte Tiefe) und wendet den Pausen-Stil `p.pause` an.
+    pub fn build(ducks: &[DuckSegment], duration: f64, p: &EnvelopeParams) -> Self {
+        let mut all = bridge_ducks(ducks, p.bridge_gap);
         if let PauseMode::TwoStage {
             block_gap,
-            pause_depth_db,
+            pause_fraction,
         } = p.pause
         {
-            let floor = pause_depth_db.clamp(0.0, depth_db.max(0.0));
-            ducks.extend(
-                bridge(sorted, block_gap)
-                    .into_iter()
-                    .map(|s| duck(s, floor)),
-            );
+            let f = pause_fraction.clamp(0.0, 1.0);
+            let blocks: Vec<DuckSegment> = bridge_ducks(ducks, block_gap)
+                .into_iter()
+                .map(|b| DuckSegment {
+                    depth_db: b.depth_db * f,
+                    ..b
+                })
+                .collect();
+            all.extend(blocks);
         }
-        Self::from_ducks(&ducks, duration, p)
+        Self::from_ducks(&all, duration, p)
     }
 
     /// Baut die Automation aus Segmenten mit individueller Tiefe (bereits überbrückt).
@@ -410,15 +436,41 @@ mod tests {
     }
 
     #[test]
-    fn two_stage_pause_depth_never_exceeds_speech_depth() {
+    fn two_stage_pause_depth_is_relative() {
         let a = GainAutomation::from_segments(
             &block_with_pauses(),
             4.0,
             50.0,
             &EnvelopeParams::two_stage(),
         );
-        assert_eq!(at(&a, 7.0), -4.0);
+        assert_eq!(at(&a, 7.0), -2.0);
         assert!(a.gain_db.iter().all(|g| *g >= -4.0));
+    }
+
+    #[test]
+    fn variable_depths_bridge_to_maximum_and_pause_follows_block() {
+        let ducks = [
+            DuckSegment {
+                start: 2.0,
+                end: 4.0,
+                depth_db: 10.0,
+            },
+            DuckSegment {
+                start: 5.0,
+                end: 6.0,
+                depth_db: 20.0,
+            }, // Lücke 1 s → verschmolzen
+            DuckSegment {
+                start: 12.0,
+                end: 14.0,
+                depth_db: 8.0,
+            }, // Lücke 6 s → gleicher Block
+        ];
+        let a = GainAutomation::build(&ducks, 30.0, &EnvelopeParams::two_stage());
+        assert_eq!(at(&a, 3.0), -20.0); // verschmolzen: größte Tiefe
+        assert_eq!(at(&a, 9.0), -10.0); // Pause: halbe größte Tiefe im Block
+        assert_eq!(at(&a, 13.0), -10.0); // 8 dB Sprache < 10 dB Blockboden
+        assert_eq!(at(&a, 25.0), 0.0);
     }
 
     #[test]

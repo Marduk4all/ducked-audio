@@ -269,3 +269,7 @@ footer { text-align: center; }
   table.compare th[scope="row"] { width: auto; min-width: 7em; }
   table.compare td { min-width: 11em; }
 }
+/* Menü: Programmname nie umbrechen, Links dürfen umbrechen (mehr Einträge seit dem Schwesterprojekt) */
+.brand { white-space: nowrap; flex-shrink: 0; }
+.hero nav { gap: 16px; }
+.hero nav .links { display: flex; flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }

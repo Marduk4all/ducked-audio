@@ -26,6 +26,41 @@ pub const APP_NAME: &str = "VoiceOver Ducker";
 /// Wartezeit nach der letzten Änderung, bevor die Vorschau neu rechnet.
 const PREVIEW_DELAY: Duration = Duration::from_millis(400);
 
+/// Kleinster sichtbarer Ausschnitt (s); feiner löst die Vorschau (20 ms je Spalte) nicht auf.
+const MIN_SPAN: f64 = 2.0;
+
+/// Sichtbarer Ausschnitt der Vorschau.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Zoom {
+    /// Bereich um die Sprache (5 s davor, 10 s danach).
+    Speech,
+    /// Ganze Länge.
+    Whole,
+    /// Frei gezoomt/verschoben: Start und Ende (s).
+    Custom(f64, f64),
+}
+
+/// Begrenzt einen Ausschnitt auf die Länge `dur` (Breite mindestens `MIN_SPAN`).
+fn clamp_view((a, b): (f64, f64), dur: f64) -> (f64, f64) {
+    let span = (b - a).clamp(MIN_SPAN.min(dur), dur.max(1e-3));
+    let a = a.clamp(0.0, (dur - span).max(0.0));
+    (a, a + span)
+}
+
+/// Zoomt um `center` (Faktor > 1: hinein).
+fn zoom_view(v: (f64, f64), center: f64, factor: f64, dur: f64) -> (f64, f64) {
+    let c = center.clamp(v.0, v.1);
+    let f = factor.max(1e-3);
+    let mut a = c - (c - v.0) / f;
+    let mut b = c + (v.1 - c) / f;
+    // an der Mindestbreite: Mitte halten statt verschieben
+    if b - a < MIN_SPAN.min(dur) {
+        let h = MIN_SPAN.min(dur) / 2.0;
+        (a, b) = (c - h, c + h);
+    }
+    clamp_view((a, b), dur)
+}
+
 /// Was die Vorschau gerechnet hat (Sprache, Musik, Einstellungen).
 type Key = (PathBuf, PathBuf, Settings);
 
@@ -48,8 +83,8 @@ pub struct App {
     pub jobs: usize,
     // Vorschau
     selected: usize,
-    /// Nur den Bereich um die Sprache zeigen (sonst die ganze Länge).
-    zoom_speech: bool,
+    /// Sichtbarer Zeitausschnitt der Vorschau.
+    zoom: Zoom,
     cache: WavCache,
     preview: Option<(Key, Result<Preview, String>)>,
     preview_job: Option<(Key, JoinHandle<Result<Preview, String>>)>,
@@ -128,7 +163,7 @@ impl App {
             format: SampleFormat::Int24,
             jobs: default_jobs(),
             selected: 0,
-            zoom_speech: true,
+            zoom: Zoom::Speech,
             cache: WavCache::default(),
             preview: None,
             preview_job: None,
@@ -1074,14 +1109,59 @@ impl App {
 
     fn ui_preview(&mut self, ui: &mut egui::Ui) {
         let l = self.lang;
+        let view = self.view_range();
+        let dur = match &self.preview {
+            Some((_, Ok(p))) => Some(p.duration),
+            _ => None,
+        };
         ui.horizontal_wrapped(|ui| {
             ui.label(l.t("Ausschnitt", "View"));
-            ui.selectable_value(
-                &mut self.zoom_speech,
-                true,
-                l.t("Sprachbereich", "Speech region"),
-            );
-            ui.selectable_value(&mut self.zoom_speech, false, l.t("Gesamt", "Whole"));
+            if ui
+                .selectable_label(self.zoom == Zoom::Speech, l.t("Sprachbereich", "Speech region"))
+                .clicked()
+            {
+                self.zoom = Zoom::Speech;
+            }
+            if ui
+                .selectable_label(self.zoom == Zoom::Whole, l.t("Gesamt", "Whole"))
+                .clicked()
+            {
+                self.zoom = Zoom::Whole;
+            }
+            if let (Some(v), Some(d)) = (view, dur) {
+                // um die Abspielmarke zoomen, wenn sie sichtbar ist, sonst um die Mitte
+                let t = self.player.position();
+                let c = if self.player.has_clip() && t >= v.0 && t <= v.1 {
+                    t
+                } else {
+                    (v.0 + v.1) / 2.0
+                };
+                let span = v.1 - v.0;
+                if ui
+                    .add_enabled(span > d.min(MIN_SPAN) + 1e-6, egui::Button::new("+"))
+                    .on_hover_text(l.t("Hineinzoomen", "Zoom in"))
+                    .clicked()
+                {
+                    let (a, b) = zoom_view(v, c, 2.0, d);
+                    self.zoom = Zoom::Custom(a, b);
+                }
+                if ui
+                    .add_enabled(span < d - 1e-6, egui::Button::new("−"))
+                    .on_hover_text(l.t("Herauszoomen", "Zoom out"))
+                    .clicked()
+                {
+                    let (a, b) = zoom_view(v, c, 0.5, d);
+                    self.zoom = Zoom::Custom(a, b);
+                }
+                ui.label(
+                    egui::RichText::new(l.t(
+                        "Zoom: Pinch oder Strg/⌘ + Mausrad · Verschieben: seitlich wischen, Umschalt + Mausrad oder Leiste",
+                        "Zoom: pinch or Ctrl/⌘ + wheel · Pan: swipe sideways, Shift + wheel or the bar",
+                    ))
+                    .small()
+                    .weak(),
+                );
+            }
         });
         self.ui_listen(ui);
         if self.speech.len() > 1 {
@@ -1109,14 +1189,14 @@ impl App {
         let busy = self.preview_job.is_some() || !self.preview_ready();
         match &self.preview {
             Some((_, Ok(p))) => {
-                let range = if self.zoom_speech {
-                    p.speech_range()
-                } else {
-                    (0.0, p.duration)
-                };
+                let range = view.unwrap_or((0.0, p.duration));
                 let playhead = self.player.has_clip().then(|| self.player.position());
-                if let Some(t) = draw_preview(ui, l, p, range, busy, playhead) {
+                let act = draw_preview(ui, l, p, range, busy, playhead);
+                if let Some(t) = act.seek {
                     self.player.seek(t);
+                }
+                if let Some((a, b)) = act.view {
+                    self.zoom = Zoom::Custom(a, b);
                 }
                 ui.horizontal_wrapped(|ui| {
                     let f = |v: Option<f64>| v.map_or("–".into(), |x| l.num(x, 1));
@@ -1225,9 +1305,25 @@ impl App {
     /// Sichtbarer Zeitausschnitt der Vorschau.
     fn view_range(&self) -> Option<(f64, f64)> {
         match &self.preview {
-            Some((_, Ok(p))) if self.zoom_speech => Some(p.speech_range()),
-            Some((_, Ok(p))) => Some((0.0, p.duration)),
+            Some((_, Ok(p))) => Some(match self.zoom {
+                Zoom::Speech => p.speech_range(),
+                Zoom::Whole => (0.0, p.duration),
+                Zoom::Custom(a, b) => clamp_view((a, b), p.duration),
+            }),
             _ => None,
+        }
+    }
+
+    /// Läuft die Abspielmarke rechts aus dem Ausschnitt, blättert er weiter (gleiche Breite).
+    fn follow_playhead(&mut self) {
+        let (Some((a, b)), Some((_, Ok(p)))) = (self.view_range(), &self.preview) else {
+            return;
+        };
+        let t = self.player.position();
+        if t > b && t < p.duration && b < p.duration {
+            let span = b - a;
+            let (a, b) = clamp_view((t - span * 0.05, t + span * 0.95), p.duration);
+            self.zoom = Zoom::Custom(a, b);
         }
     }
 
@@ -1735,7 +1831,16 @@ fn tag(painter: &egui::Painter, pos: Pos2, text: &str, font: &egui::FontId, colo
 
 /// Zeitachse mit Sprache (oben), Musik vorher/nachher (unten), Gain-Kurve (gold)
 /// und Sprachsegmenten (goldener Hintergrund), im Zeitbereich `range`.
-/// Gibt die angeklickte Zeit zurück (Abspielposition setzen).
+/// Was in der Grafik bedient wurde.
+#[derive(Default)]
+struct PreviewAction {
+    /// Angeklickte Zeit (Abspielposition setzen).
+    seek: Option<f64>,
+    /// Neuer Ausschnitt (gezoomt oder verschoben).
+    view: Option<(f64, f64)>,
+}
+
+/// Zeichnet die Vorschau samt Scrollleiste und wertet Klick, Zoom und Verschieben aus.
 fn draw_preview(
     ui: &mut egui::Ui,
     l: Lang,
@@ -1743,7 +1848,7 @@ fn draw_preview(
     range: (f64, f64),
     busy: bool,
     playhead: Option<f64>,
-) -> Option<f64> {
+) -> PreviewAction {
     let (t0, t1) = (range.0, range.1.max(range.0 + 0.1));
     let w = ui.available_width().max(200.0);
     let h = 210.0;
@@ -1906,10 +2011,28 @@ fn draw_preview(
             Stroke::NONE,
         ));
     }
-    let clicked = resp
-        .interact_pointer_pos()
-        .filter(|_| resp.is_pointer_button_down_on() || resp.clicked())
-        .map(|pos| t_of(pos.x.clamp(inner.left(), inner.right())).clamp(0.0, p.duration));
+    let mut act = PreviewAction {
+        seek: resp
+            .interact_pointer_pos()
+            .filter(|_| resp.is_pointer_button_down_on() || resp.clicked())
+            .map(|pos| t_of(pos.x.clamp(inner.left(), inner.right())).clamp(0.0, p.duration)),
+        view: None,
+    };
+    // Zoom (Pinch, Strg/⌘ + Rad) um die Maus, Verschieben mit seitlichem Scrollen
+    if let Some(pos) = resp.hover_pos() {
+        let (zoom, dx) = ui.input(|i| (i.zoom_delta(), i.smooth_scroll_delta.x));
+        let mut v = (t0, t1);
+        if (zoom - 1.0).abs() > 1e-4 {
+            v = zoom_view(v, t_of(pos.x), zoom as f64, p.duration);
+        }
+        if dx != 0.0 {
+            let shift = -(dx / inner.width()) as f64 * (v.1 - v.0);
+            v = clamp_view((v.0 + shift, v.1 + shift), p.duration);
+        }
+        if v != (t0, t1) {
+            act.view = Some(v);
+        }
+    }
     // Maus: Zeit und Gain
     if let Some(pos) = resp.hover_pos()
         && inner.x_range().contains(pos.x)
@@ -1936,7 +2059,39 @@ fn draw_preview(
             l.t("Klicken: hier abhören", "Click: listen from here"),
         ));
     }
-    clicked
+    if let Some(v) = scrollbar(ui, l, (t0, t1), p.duration) {
+        act.view = Some(v);
+    }
+    act
+}
+
+/// Horizontale Scrollleiste unter der Vorschau; gibt einen neuen Ausschnitt zurück.
+fn scrollbar(ui: &mut egui::Ui, l: Lang, (t0, t1): (f64, f64), dur: f64) -> Option<(f64, f64)> {
+    let w = ui.available_width().max(200.0);
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, 12.0), egui::Sense::click_and_drag());
+    let resp = resp.on_hover_text(l.t("Ziehen: Ausschnitt verschieben", "Drag: move the view"));
+    let painter = ui.painter_at(rect);
+    let track = rect.shrink2(vec2(10.0, 2.0));
+    painter.rect_filled(track, 4.0, theme::GHOST.gamma_multiply(0.6));
+    let x = |t: f64| track.left() + (t / dur.max(1e-9)) as f32 * track.width();
+    let thumb = Rect::from_min_max(
+        Pos2::new(x(t0), track.top()),
+        Pos2::new(x(t1).max(x(t0) + 8.0), track.bottom()),
+    );
+    let active = resp.hovered() || resp.dragged();
+    painter.rect_filled(
+        thumb,
+        4.0,
+        theme::ACCENT.gamma_multiply(if active { 0.8 } else { 0.5 }),
+    );
+    // Ziehen oder Klick: Mitte des Ausschnitts unter den Zeiger
+    let pos = resp
+        .interact_pointer_pos()
+        .filter(|_| resp.dragged() || resp.clicked())?;
+    let t = ((pos.x - track.left()) / track.width()) as f64 * dur;
+    let half = (t1 - t0) / 2.0;
+    let v = clamp_view((t - half, t + half), dur);
+    (v != (t0, t1)).then_some(v)
 }
 
 fn open_folder(dir: &Path) {
@@ -1958,6 +2113,7 @@ impl eframe::App for App {
         self.player.tick();
         if self.player.is_playing() {
             ctx.request_repaint_after(Duration::from_millis(30));
+            self.follow_playhead();
         }
         if ctx.input(|i| i.key_pressed(egui::Key::Space))
             && !ctx.egui_wants_keyboard_input()
@@ -2060,6 +2216,24 @@ mod tests {
         );
         assert_eq!(a.music, Some(PathBuf::from("/x/Musik.WAV")));
         assert!(a.key().is_some());
+    }
+
+    #[test]
+    fn zoom_and_pan_stay_inside_the_file() {
+        // hinein um die Mitte, heraus bis zur ganzen Länge
+        assert_eq!(zoom_view((0.0, 60.0), 30.0, 2.0, 60.0), (15.0, 45.0));
+        assert_eq!(zoom_view((15.0, 45.0), 30.0, 0.25, 60.0), (0.0, 60.0));
+        // Zoom um einen Punkt am Rand hält diesen Punkt an seiner Stelle
+        let (a, b) = zoom_view((0.0, 60.0), 0.0, 3.0, 60.0);
+        assert_eq!((a, b), (0.0, 20.0));
+        // nie feiner als MIN_SPAN
+        let (a, b) = zoom_view((10.0, 14.0), 12.0, 100.0, 60.0);
+        assert!((b - a - MIN_SPAN).abs() < 1e-9 && (a - 11.0).abs() < 1e-9);
+        // Verschieben über das Ende hinaus wird begrenzt
+        assert_eq!(clamp_view((50.0, 70.0), 60.0), (40.0, 60.0));
+        assert_eq!(clamp_view((-5.0, 5.0), 60.0), (0.0, 10.0));
+        // kürzer als MIN_SPAN: ganze Datei
+        assert_eq!(clamp_view((0.2, 0.4), 1.5), (0.0, 1.5));
     }
 
     #[test]

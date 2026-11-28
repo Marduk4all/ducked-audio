@@ -66,6 +66,12 @@ fn preview_export_and_result() {
     // Abhören bereit (ohne zu spielen: CI-Rechner haben kein Ausgabegerät)
     assert!(h.query_by_label("▶ Abhören").is_some());
     assert!(h.query_by_label("Ohne Ducking").is_some());
+    // Zoomen und zurück
+    h.get_by_label("+").click();
+    h.run();
+    h.get_by_label("−").click();
+    h.get_by_label("Sprachbereich").click();
+    h.run();
 
     h.get_by_label("▶ Exportieren").click();
     h.run_steps(2);

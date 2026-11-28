@@ -80,6 +80,19 @@ fn main() {
 
         h.get_by_label(group).click();
         steps(&mut h, 4);
+        // hineingezoomt (zweimal „+“)
+        for _ in 0..2 {
+            h.get_by_label("+").click();
+            steps(&mut h, 2);
+        }
+        save(&mut h, &out.join(format!("gui-zoom-{tag}.png")));
+        let whole = if lang == Lang::En {
+            "Speech region"
+        } else {
+            "Sprachbereich"
+        };
+        h.get_by_label(whole).click();
+        steps(&mut h, 2);
         let export = if lang == Lang::En {
             "▶ Export"
         } else {

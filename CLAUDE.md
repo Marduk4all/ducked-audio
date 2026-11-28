@@ -24,7 +24,7 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - `ducker-core::pipeline` – gesamter Ablauf (`Settings`, `Preset`, `run`), gemeinsame Basis für CLI und GUI.
 - `crates/ducker-gui` – Oberfläche (Phase 4, eframe/egui 0.37 + rfd 0.18 wie Leveled Audio): `app` (Ansicht),
   `export` (Hintergrund-Export, Ordner `<Name>-ducked-<Preset>/` neben der Sprache), `preview` (Vorschau),
-  `playback` (Abhören: Ergebnis / ohne Ducking / nur Musik, Abspielmarke),
+  `playback` (Abhören: Ergebnis / ohne Ducking / nur Musik, Abspielmarke; Vorschau zoom- und scrollbar),
   `theme` (Farben/Abschnittsköpfe aus Leveled Audio – Design muss zur Leveled-Audio-GUI passen), `i18n` (EN/DE).
 - `crates/ducker-cli` ist zugleich Bibliothek (`ducker_cli::job::run_job`): CLI und GUI nutzen denselben Auftrag.
 - `tools/loudness-ref` – Entwicklerwerkzeug mit `ebur128`: prüft unsere Lautheitsmessung (nie ausgeliefert).

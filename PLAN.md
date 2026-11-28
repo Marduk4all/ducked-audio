@@ -499,5 +499,8 @@ Wunsch: gleiche Ansätze und gleiches Aussehen wie Leveled Audio („aus einer H
 - Bedienung: ▶ Abhören / ■ Stopp, Leertaste, Klick oder Ziehen in der Grafik setzt die Position, Abspielmarke.
   Start außerhalb des sichtbaren Ausschnitts springt an dessen Anfang. Neue Einstellungen → neue Vorschau,
   die Wiedergabe läuft an derselben Stelle mit dem neuen Ergebnis weiter (direkter Hörvergleich).
+- Zoom/Scrollen der Vorschau: Pinch oder Strg/⌘ + Mausrad zoomt um die Maus, seitliches Wischen bzw.
+  Umschalt + Mausrad verschiebt, Scrollleiste unter der Grafik, Knöpfe +/− (um die Abspielmarke).
+  Kleinster Ausschnitt 2 s (Vorschau-Raster 20 ms). Beim Abspielen blättert der Ausschnitt mit.
 - Tests: Zustandslogik ohne Gerät (Quellen, Rampen, Ende, Überblendung, Clip-Wechsel); Gerätetest `--ignored`
   (lokal auf macOS bestanden). Windows/Linux-Ausgabe: in der CI übersetzt, am Gerät noch ungetestet.

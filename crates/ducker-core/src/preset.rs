@@ -611,6 +611,15 @@ mod tests {
     }
 
     #[test]
+    fn default_is_the_saved_music_ducking_preset() {
+        let p = from_toml(include_str!("../tests/fixtures/music_ducking.toml"), "x").unwrap();
+        assert_eq!(p.name, "music ducking");
+        assert_eq!(p.settings, Settings::default());
+        assert_eq!(p.settings, Preset::Podcast.settings());
+        assert_eq!(p.format, Some(SampleFormat::Int24));
+    }
+
+    #[test]
     fn builtin_presets_roundtrip_exactly() {
         for pr in Preset::ALL {
             let p = PresetFile {

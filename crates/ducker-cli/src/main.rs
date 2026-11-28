@@ -35,15 +35,15 @@ PROCESS – Optionen (überschreiben das Preset)
   --preset-file DATEI  eigenes Preset (.toml, z. B. aus der Oberfläche gespeichert)
   --segments DATEI     Sprachsegmente als Audacity-Labels oder CSV (Standard: automatisch)
   --offset SEK         Start der Sprache relativ zum Musikbeginn (Standard 0)
-  --gap LU             Lautheitsabstand Sprache über Musik (Standard 12)
+  --gap LU             Lautheitsabstand Sprache über Musik (Standard 20)
   --depth DB           stattdessen feste Absenkung in dB
   --music-level LU     ungeduckte Musik so weit unter der Sprache, z. B. -6 | aus
   --pauses STIL        zweistufig | langsam | voll
-  --gate DB            Sprachspur in Sprechpausen absenken, z. B. 20 | aus
+  --gate DB            Sprachspur in Sprechpausen absenken (Standard 25) | aus
   --gate-release SEK   Schließzeit des Gates (Standard 1,2)
   --tail SEK           Ausgabe endet SEK nach Sprachende (Standard: volle Länge)
   --fade-in SEK        Musik am Anfang einblenden (Standard 0)
-  --fade-out SEK       Musik am Ende ausblenden, wenn sie dort abgeschnitten wird (Standard 3)
+  --fade-out SEK       Musik am Ende ausblenden, wenn sie dort abgeschnitten wird (Standard 2)
   --target LUFS        Lautheitsziel des Mixes, z. B. -16 | aus
   --norm ART           sprache (an den Sprachstellen messen) | mix
   --format F           24 (Standard) | 16 (mit Dither) | f32

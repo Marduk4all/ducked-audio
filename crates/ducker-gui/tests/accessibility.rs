@@ -16,7 +16,7 @@ fn harness(lang: Lang) -> Harness<'static, App> {
             cc.egui_ctx.add_font_provider(std::sync::Arc::new(
                 egui_system_font_provider::SystemFontProvider::new(),
             ));
-            let mut app = App::new(cc);
+            let mut app = App::new_default(cc);
             app.lang = lang;
             app
         })
@@ -62,7 +62,7 @@ fn every_control_has_an_accessible_name() {
             lang.t("Schließzeit", "Release"),
             lang.t("Empfindlichkeit", "Threshold"),
             lang.t("Lautheitsziel", "Loudness target"),
-            lang.t("Block-Lücke", "Block gap"),
+            lang.t("Pausen überbrücken bis", "Bridge pauses up to"),
             lang.t("Mindestpegel", "Minimum level"),
         ] {
             assert!(

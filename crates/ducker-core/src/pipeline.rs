@@ -81,7 +81,7 @@ pub struct Settings {
 /// Voreinstellungen für typische Einsätze.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Preset {
-    /// Podcast: −16 LUFS, zweistufig (Hörtest-Standard).
+    /// Podcast: −16 LUFS, Abstand 20 LU, Pausen voll (Standard, Preset „music ducking“ vom 2026-11-28).
     Podcast,
     /// Video-Voiceover: −14 LUFS (YouTube/Streaming), zweistufig.
     Video,
@@ -109,7 +109,7 @@ impl Preset {
 
     pub fn description(self) -> &'static str {
         match self {
-            Self::Podcast => "−16 LUFS, Abstand 12 LU, Musik −6 LU, Pausen zweistufig",
+            Self::Podcast => "−16 LUFS, Abstand 20 LU, Musik −6 LU, Pausen voll, Gate 25 dB",
             Self::Video => "−14 LUFS, Abstand 12 LU, Musik −6 LU, Pausen zweistufig",
             Self::Radio => "−23 LUFS, Abstand 10 LU, Musik −6 LU, Pausen langsam",
             Self::Audiobook => "−18 LUFS, Abstand 18 LU, Musik −10 LU, Pausen langsam",
@@ -130,13 +130,21 @@ impl Preset {
         };
         match self {
             Self::Podcast => base,
+            // video, radio, hoerbuch behalten die früheren Werte (Gate 20 dB, 3 s Ausblenden);
+            // video zusätzlich zweistufig mit 12 LU.
             Self::Video => Settings {
+                depth: target(12.0),
+                envelope: PauseStyle::TwoStage.envelope(),
+                gate: Some(GateParams::default()),
+                fade_out: 3.0,
                 finish: fin(targets::STREAMING),
                 ..base
             },
             Self::Radio => Settings {
                 depth: target(10.0),
                 envelope: PauseStyle::Slow.envelope(),
+                gate: Some(GateParams::default()),
+                fade_out: 3.0,
                 finish: fin(targets::BROADCAST),
                 ..base
             },
@@ -144,6 +152,8 @@ impl Preset {
                 depth: target(18.0),
                 envelope: PauseStyle::Slow.envelope(),
                 music_level_lu: Some(-10.0),
+                gate: Some(GateParams::default()),
+                fade_out: 3.0,
                 finish: fin(-18.0),
                 ..base
             },
@@ -152,20 +162,32 @@ impl Preset {
 }
 
 impl Default for Settings {
-    /// Entspricht dem Preset „podcast“ und den Hörtest-Ergebnissen (PLAN.md §13–18).
+    /// Entspricht dem Preset „podcast“: vom Nutzer gespeichertes Preset „music ducking“
+    /// (PLAN.md §25) – Abstand 20 LU, Pausen voll mit 0,2 s Vorlauf und 0,7 s Absenken,
+    /// Gate 25 dB, 2 s Ausblenden.
     fn default() -> Self {
         Self {
             offset: 0.0,
             length: LengthMode::Longest,
             vad: VadParams::default(),
-            depth: Depth::Target(LoudnessTarget::default()),
-            envelope: EnvelopeParams::two_stage(),
+            depth: Depth::Target(LoudnessTarget {
+                gap_lu: 20.0,
+                ..LoudnessTarget::default()
+            }),
+            envelope: EnvelopeParams {
+                preroll: 0.2,
+                attack: 0.7,
+                ..EnvelopeParams::default()
+            },
             music_level_lu: Some(-6.0),
-            gate: Some(GateParams::default()),
+            gate: Some(GateParams {
+                depth_db: 25.0,
+                ..GateParams::default()
+            }),
             finish: FinishOptions::default(),
             normalize_on_speech: true,
             fade_in: 0.0,
-            fade_out: 3.0,
+            fade_out: 2.0,
         }
     }
 }
@@ -359,9 +381,9 @@ mod tests {
         // Musik während der Sprache abgesenkt, davor nicht
         assert!(out.music_gain.gain_db_at(8.0) <= -3.0);
         assert_eq!(out.music_gain.gain_db_at(1.0), 0.0);
-        // Gate: Sprachspur außerhalb um 20 dB abgesenkt
+        // Gate: Sprachspur außerhalb um 25 dB abgesenkt (Vorgabe)
         let g = out.speech_gain.as_ref().unwrap();
-        assert_eq!(g.gain_db_at(3.0), -20.0);
+        assert_eq!(g.gain_db_at(3.0), -25.0);
         assert_eq!(g.gain_db_at(8.0), 0.0);
         // Grundpegel nur absenkend, Ziel getroffen, Ceiling eingehalten
         assert!(out.music_bed_db <= 0.0);
@@ -442,7 +464,9 @@ mod tests {
         .unwrap();
         assert!((cut.mix.duration() - 15.0).abs() < 1e-3);
         assert!(*cut.music_gain.gain_db.last().unwrap() <= -119.0);
-        assert!(cut.music_gain.gain_db_at(13.5) < -3.0);
+        // 2 s Ausblenden (Vorgabe): ab 13 s, bei 14,5 s schon deutlich leiser
+        assert_eq!(cut.music_gain.gain_db_at(12.9), 0.0);
+        assert!(cut.music_gain.gain_db_at(14.5) < -3.0);
     }
 
     #[test]

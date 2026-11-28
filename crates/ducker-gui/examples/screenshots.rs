@@ -60,7 +60,7 @@ fn main() {
                 cc.egui_ctx.add_font_provider(std::sync::Arc::new(
                     egui_system_font_provider::SystemFontProvider::new(),
                 ));
-                let mut app = App::new(cc);
+                let mut app = App::new_default(cc);
                 app.lang = lang;
                 app.speech = vec![sp.clone()];
                 app.set_music(mu.clone());

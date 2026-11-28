@@ -52,7 +52,7 @@ fn preview_export_and_result() {
         .with_size(egui::vec2(760.0, 1400.0))
         .allow_missing_glyphs()
         .build_eframe(move |cc| {
-            let mut app = App::new(cc);
+            let mut app = App::new_default(cc);
             app.lang = Lang::De;
             app.add_files(files.clone());
             app

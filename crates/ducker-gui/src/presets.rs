@@ -3,7 +3,53 @@
 
 use std::path::{Path, PathBuf};
 
+use ducker_core::pipeline::Preset;
 use ducker_core::preset::{self, PresetFile};
+
+/// Mit diesem Preset startet die Oberfläche.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Start {
+    Builtin(Preset),
+    File(PathBuf),
+}
+
+/// Datei, in der das Start-Preset steht (neben dem Preset-Ordner).
+pub fn start_file() -> Option<PathBuf> {
+    Some(user_dir()?.parent()?.join("start-preset.txt"))
+}
+
+/// Liest das Start-Preset: eine Zeile `builtin:<name>` oder `file:<pfad>`.
+pub fn read_start(file: &Path) -> Option<Start> {
+    let text = std::fs::read_to_string(file).ok()?;
+    let line = text.lines().next()?.trim();
+    if let Some(n) = line.strip_prefix("builtin:") {
+        Preset::from_name(n.trim()).map(Start::Builtin)
+    } else {
+        line.strip_prefix("file:")
+            .map(|p| Start::File(PathBuf::from(p.trim())))
+    }
+}
+
+/// Schreibt das Start-Preset; `None` löscht es (dann gilt die eingebaute Vorgabe).
+pub fn write_start(file: &Path, start: Option<&Start>) -> Result<(), String> {
+    let err = |e: std::io::Error| format!("{}: {e}", file.display());
+    match start {
+        None => match std::fs::remove_file(file) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(err(e)),
+            _ => Ok(()),
+        },
+        Some(s) => {
+            if let Some(dir) = file.parent() {
+                std::fs::create_dir_all(dir).map_err(err)?;
+            }
+            let line = match s {
+                Start::Builtin(p) => format!("builtin:{}\n", p.name()),
+                Start::File(p) => format!("file:{}\n", p.display()),
+            };
+            std::fs::write(file, line).map_err(err)
+        }
+    }
+}
 
 /// Ordner für eigene Presets (wird beim Speichern angelegt).
 /// macOS: `~/Library/Application Support/VoiceOver Ducker/Presets`,
@@ -112,6 +158,24 @@ mod tests {
         std::fs::write(dir.join("kaputt.toml"), "[gate]\nx = 1").unwrap();
         let e = load(&dir.join("kaputt.toml")).unwrap_err();
         assert!(e.contains("kaputt.toml") && e.contains("[gate] x"), "{e}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn start_preset_roundtrip() {
+        let dir = std::env::temp_dir().join(format!("ducker-start-{}", std::process::id()));
+        let f = dir.join("start-preset.txt");
+        assert_eq!(read_start(&f), None);
+        let file = Start::File(dir.join("Presets/Mein Preset.toml"));
+        write_start(&f, Some(&file)).unwrap();
+        assert_eq!(read_start(&f), Some(file));
+        write_start(&f, Some(&Start::Builtin(Preset::Radio))).unwrap();
+        assert_eq!(read_start(&f), Some(Start::Builtin(Preset::Radio)));
+        write_start(&f, None).unwrap();
+        assert_eq!(read_start(&f), None);
+        write_start(&f, None).unwrap();
+        std::fs::write(&f, "builtin:gibtsnicht\n").unwrap();
+        assert_eq!(read_start(&f), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

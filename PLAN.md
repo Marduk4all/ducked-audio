@@ -516,3 +516,16 @@ Wunsch: gleiche Ansätze und gleiches Aussehen wie Leveled Audio („aus einer H
   dort erscheinen in der Auswahl unter „Eigene“. Name = Dateiname, Export-Ordner `<Sprache>-ducked-<Name>`.
 - CLI: `--preset-file DATEI` (schließt `--preset` aus); weitere Optionen überschreiben, `[output] format`
   gilt ohne `--format`.
+
+## 25. Neue Vorgabe „music ducking“ und Start-Preset (2026-11-28)
+- Auf Wunsch des Nutzers ist sein gespeichertes Preset „music ducking“ die eingebaute Vorgabe
+  (`Settings::default()` = Preset „podcast“): Abstand 20 LU (statt 12), Pausen voll mit Vorlauf 0,2 s,
+  Absenken 0,7 s, Halten 0,3 s, Zurück 1,2 s, Überbrücken 1,5 s; Gate 25 dB (statt 20); Ausblenden 2 s (statt 3).
+  Unverändert: Musik −6 LU, −16 LUFS, Limiter −1 dBTP, VAD. Datei als Test-Fixture
+  `crates/ducker-core/tests/fixtures/music_ducking.toml` (Test: Datei == Vorgabe).
+- „video“ behält die früheren Hörtest-Werte (zweistufig, 12 LU, Gate 20 dB, 3 s), nur −14 LUFS.
+  „radio“ und „hoerbuch“ ebenfalls unverändert (Gate 20 dB und 3 s Ausblenden fest im Preset).
+- Start-Preset der GUI: Schalter „Beim Start“ neben der Preset-Auswahl, gespeichert in
+  `start-preset.txt` neben dem Preset-Ordner (`builtin:<name>` bzw. `file:<pfad>`). Aus = „podcast“.
+  Tests und Screenshots starten ohne Start-Preset (`App::new_default`).
+

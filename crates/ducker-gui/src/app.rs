@@ -125,10 +125,7 @@ fn pause_style_of(env: &EnvelopeParams) -> PauseStyle {
 }
 
 fn default_pause_style(p: Preset) -> PauseStyle {
-    match p {
-        Preset::Podcast | Preset::Video => PauseStyle::TwoStage,
-        Preset::Radio | Preset::Audiobook => PauseStyle::Slow,
-    }
+    pause_style_of(&p.settings().envelope)
 }
 
 fn is_wav(p: &Path) -> bool {
@@ -160,9 +157,55 @@ fn clock(t: f64) -> String {
 }
 
 impl App {
+    /// Programmstart: mit dem gespeicherten Start-Preset.
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        let mut app = Self::new_default(cc);
+        if let Some(start) = presets::start_file().and_then(|f| presets::read_start(&f)) {
+            app.apply_start(&start);
+        }
+        app
+    }
+
+    /// Ohne Start-Preset (eingebaute Vorgabe) – für Tests und Screenshots.
+    pub fn new_default(cc: &eframe::CreationContext<'_>) -> Self {
         cc.egui_ctx.set_visuals(theme::visuals());
         Self::with_lang(Lang::default())
+    }
+
+    /// Wählt das Start-Preset (eingebaut oder Datei); Fehler erscheinen als Meldung.
+    pub fn apply_start(&mut self, start: &presets::Start) {
+        match start {
+            presets::Start::Builtin(p) => self.select_builtin(*p),
+            presets::Start::File(path) => {
+                self.load_preset(path);
+                // „Preset geladen“ beim Start nicht melden, Fehler schon
+                if matches!(self.message, Some((false, _))) {
+                    self.message = None;
+                }
+            }
+        }
+    }
+
+    /// Das aktuell gewählte Preset als Start-Preset.
+    pub fn current_start(&self) -> presets::Start {
+        match &self.own {
+            Some((_, path)) => presets::Start::File(path.clone()),
+            None => presets::Start::Builtin(self.preset),
+        }
+    }
+
+    fn select_builtin(&mut self, p: Preset) {
+        let offset = self.settings.offset;
+        self.own = None;
+        self.preset = p;
+        self.settings = Settings {
+            offset,
+            ..p.settings()
+        };
+        self.base = self.settings;
+        self.pause_style = default_pause_style(p);
+        self.base_pause_style = self.pause_style;
+        self.changed();
     }
 
     /// Zustand ohne egui-Kontext (für Tests).
@@ -620,17 +663,7 @@ impl App {
                 }
             }
             if let Some(p) = chosen {
-                let offset = self.settings.offset;
-                self.own = None;
-                self.preset = p;
-                self.settings = Settings {
-                    offset,
-                    ..p.settings()
-                };
-                self.base = self.settings;
-                self.pause_style = default_pause_style(p);
-                self.base_pause_style = self.pause_style;
-                self.changed();
+                self.select_builtin(p);
             }
             if ui
                 .button(l.t("Zurücksetzen", "Reset"))
@@ -647,6 +680,25 @@ impl App {
                 };
                 self.pause_style = self.base_pause_style;
                 self.changed();
+            }
+            if let Some(file) = presets::start_file() {
+                let cur = self.current_start();
+                let saved = presets::read_start(&file);
+                let default = presets::Start::Builtin(Preset::Podcast);
+                let mut on = saved.as_ref().unwrap_or(&default) == &cur;
+                if ui
+                    .checkbox(&mut on, l.t("Beim Start", "On start"))
+                    .on_hover_text(l.t(
+                        "Mit diesem Preset startet die App (gespeicherter Stand, ohne spätere Änderungen). Aus: wieder „podcast“.",
+                        "The app starts with this preset (saved state, without later changes). Off: back to “podcast”.",
+                    ))
+                    .changed()
+                {
+                    let r = presets::write_start(&file, on.then_some(&cur).filter(|c| **c != default));
+                    if let Err(e) = r {
+                        self.message = Some((true, e));
+                    }
+                }
             }
         });
         let mut text = match &self.own {
@@ -1783,7 +1835,7 @@ impl App {
 fn preset_text(l: Lang, p: Preset) -> &'static str {
     match (l, p) {
         (Lang::De, _) => p.description(),
-        (Lang::En, Preset::Podcast) => "−16 LUFS, gap 12 LU, music −6 LU, two-stage pauses",
+        (Lang::En, Preset::Podcast) => "−16 LUFS, gap 20 LU, music −6 LU, full pauses, gate 25 dB",
         (Lang::En, Preset::Video) => "−14 LUFS, gap 12 LU, music −6 LU, two-stage pauses",
         (Lang::En, Preset::Radio) => "−23 LUFS, gap 10 LU, music −6 LU, slow return",
         (Lang::En, Preset::Audiobook) => "−18 LUFS, gap 18 LU, music −10 LU, slow return",
@@ -2429,6 +2481,19 @@ mod tests {
             "Fehler ändert nichts"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn start_preset_is_applied() {
+        let mut a = App::with_lang(Lang::De);
+        a.apply_start(&presets::Start::Builtin(Preset::Radio));
+        assert_eq!(a.preset, Preset::Radio);
+        assert_eq!(a.settings, Preset::Radio.settings());
+        assert_eq!(a.pause_style, PauseStyle::Slow);
+        assert_eq!(a.current_start(), presets::Start::Builtin(Preset::Radio));
+        a.apply_start(&presets::Start::File("/gibt/es/nicht.toml".into()));
+        assert!(matches!(a.message, Some((true, _))), "Fehler wird gemeldet");
+        assert_eq!(a.preset, Preset::Radio, "Fehler ändert nichts");
     }
 
     #[test]

@@ -92,7 +92,14 @@
         <a href="#features">Features</a>
         <a href="#vs-editor">vs. auto-ducking</a>
         <a href="#faq">FAQ</a>
-        <a href="https://marduk4all.github.io/leveled-audio/" title="Sister project: automatic leveling, noise reduction and loudness for speech">Leveled Audio</a>
+        <div class="more">
+          <button type="button" aria-expanded="false" aria-controls="more-menu">More projects <span aria-hidden="true">▾</span></button>
+          <ul id="more-menu" class="more-menu" aria-label="Projects by the same author">
+            <li><a href="https://marduk4all.github.io/leveled-audio/" hreflang="en"><img src="https://marduk4all.github.io/leveled-audio/images/icon-256.png" alt="" width="36" height="36" loading="lazy"><span><strong>Leveled Audio</strong><small>Even out speakers, reduce noise, hit your loudness target</small></span></a></li>
+            <li><span class="current" aria-current="page"><img src="images/icon-256.png" alt="" width="36" height="36" loading="lazy"><span><strong>Ducked Audio</strong><small>Duck music under voice-over automatically</small></span><em>this page</em></span></li>
+            <li class="all"><a href="https://github.com/Marduk4all?tab=repositories">All projects on GitHub →</a></li>
+          </ul>
+        </div>
         <a href="https://github.com/Marduk4all/ducked-audio">GitHub</a>
         <a href="de/" hreflang="de" lang="de">Deutsch</a>
       </div>
@@ -302,5 +309,22 @@ ducked-audio batch --music bed.wav -o done/ lesson*.wav          # many files</c
     <p>Ducked Audio is free software, dual-licensed under MIT or Apache-2.0. <a href="https://github.com/Marduk4all/ducked-audio">Source code</a> · <a href="https://github.com/Marduk4all/ducked-audio/issues">Report a bug</a> · <a href="https://github.com/Marduk4all/ducked-audio/discussions">Questions &amp; ideas</a> · <a href="https://marduk4all.github.io/leveled-audio/">Leveled Audio</a> · <a href="de/" hreflang="de" lang="de">Deutsch</a></p>
   </div>
 </footer>
+<script>
+/* Menü „Weitere Projekte“: öffnet bei Maus (CSS :hover), Tastatur (:focus-within) und Klick/Tippen (.open). */
+document.querySelectorAll('.more').forEach(function (m) {
+  var b = m.querySelector('button');
+  function set(open) {
+    m.classList.toggle('open', open); m.classList.toggle('closed', !open);
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  b.addEventListener('click', function () { set(!m.classList.contains('open')); });
+  m.addEventListener('mouseenter', function () { m.classList.remove('closed'); b.setAttribute('aria-expanded', 'true'); });
+  m.addEventListener('mouseleave', function () { if (!m.classList.contains('open')) b.setAttribute('aria-expanded', 'false'); });
+  m.addEventListener('focusin', function (e) { if (e.target !== b) m.classList.remove('closed'); });
+  m.addEventListener('focusout', function (e) { if (!m.contains(e.relatedTarget)) m.classList.remove('closed'); });
+  m.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); b.focus(); } });
+  document.addEventListener('click', function (e) { if (!m.contains(e.target)) set(false); });
+});
+</script>
 </body>
 </html>

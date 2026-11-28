@@ -273,3 +273,38 @@ footer { text-align: center; }
 .brand { white-space: nowrap; flex-shrink: 0; }
 .hero nav { gap: 16px; }
 .hero nav .links { display: flex; flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
+
+/* Menü „Weitere Projekte“ (gleich in Leveled Audio und Ducked Audio) */
+.more { position: relative; display: inline-block; margin-left: 18px; }
+.more > button {
+  font: inherit; font-weight: 600; color: #fff; background: none; border: 0; padding: 0;
+  cursor: pointer; opacity: 0.92;
+}
+.more > button:hover, .more.open > button { opacity: 1; text-decoration: underline; }
+.more > button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.more-menu {
+  display: none; position: absolute; right: 0; top: 100%; z-index: 20;
+  margin: 0; padding: 12px 0 0; list-style: none; min-width: 320px;
+}
+.more:not(.closed):hover .more-menu, .more:not(.closed):focus-within .more-menu, .more.open .more-menu { display: block; }
+.more-menu li { background: var(--card); border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+.more-menu li:first-child { border-top: 1px solid var(--border); border-radius: 12px 12px 0 0; padding-top: 6px; }
+.more-menu li:last-child { border-bottom: 1px solid var(--border); border-radius: 0 0 12px 12px; padding-bottom: 6px; box-shadow: var(--shadow); }
+.hero nav .more-menu a, .more-menu .current {
+  display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px 14px;
+  color: var(--text); opacity: 1; text-decoration: none; font-weight: 400;
+}
+.more-menu img { width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0; }
+.more-menu strong { display: block; font-weight: 700; }
+.more-menu small { display: block; color: var(--muted); font-size: 14px; line-height: 1.35; }
+.hero nav .more-menu a:hover, .hero nav .more-menu a:focus-visible { background: rgba(76, 59, 207, 0.08); text-decoration: none; }
+.more-menu .current { cursor: default; }
+.more-menu .current em { margin-left: auto; font-style: normal; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.hero nav .more-menu .all a { font-size: 14px; font-weight: 600; color: var(--indigo); padding-top: 10px; border-top: 1px solid var(--border); }
+@media (prefers-color-scheme: dark) { .hero nav .more-menu .all a { color: #a99cff; } }
+@media (max-width: 600px) {
+  /* Handy: Menü unter der ganzen Menüleiste, volle Breite */
+  .hero nav { position: relative; }
+  .more { margin-left: 0; position: static; }
+  .more-menu { left: 0; right: 0; min-width: 0; width: auto; }
+}

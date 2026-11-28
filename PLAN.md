@@ -417,3 +417,23 @@ Wunsch: In Sprechpausen sind auf der Sprachspur Wind und Hintergrundgeräusche z
 - Merkmals-VAD entfällt endgültig (siehe §13). Frame-Recall gegen Labels (ursprünglich 1.4) nicht
   gemessen: Es gibt keine handgesetzten Labels; der Hörtest ersetzt die Messung.
 - Tests: 102.
+
+## 20. Meilenstein 1.6: CLI `ducker` (2026-11-28)
+
+- `ducker_core::pipeline`: `Settings` (alle Parameter), `Preset` (podcast, video, radio, hoerbuch),
+  `run(sprache, musik, SegmentSource, &Settings) -> Output` – derselbe Ablauf wie das bisherige
+  `duck`-Beispiel (das entfällt). Grundlage für die GUI.
+- Standard = Preset podcast = Hörtest-Ergebnisse: −16 LUFS an den Sprachstellen, Abstand 12 LU,
+  Musik −6 LU, Pausen zweistufig, Sprach-Gate 20 dB / 1,2 s.
+- Abweichung vom Plan: **kein clap**. Eigener Parser (`ducker-cli/src/args.rs`, ~100 Zeilen, getestet),
+  passend zur Vorgabe „möglichst wenig fremder Code“. Das Binary hängt nur von `ducker-core` ab.
+- Befehle: `process` (alle Parameter überschreibbar, `--segments` Import, `--debug` → analysis.csv),
+  `analyze` (nur Segmentierung + vad.csv), `presets`, `--help`, `--version`.
+- Ausgabe: mix.wav, music_ducked.wav, segments.csv, segments_audacity.txt, automation.csv,
+  speech_gate.csv, levels.csv, report.txt (Zahlen dürfen Dezimalkomma haben).
+- Echtmaterial (001, Offset 3 s): 53 s Mix in 1,3 s; Sprache −16,0 LUFS, −1,1 dBTP, Limiter nur noch
+  0,2 dB (mit Gate). Binary 2,5 MB, linkt nur libSystem.
+- CI prüft jetzt das echte Binary `ducker` (statisch/System-DLLs/Universal), `licenses.sh` erzeugt aus
+  `crates/ducker-cli`.
+- Offen für Phase 2: Batch, JSON-Export, Intro-/Outro-Blenden, `ducker check`.
+- Tests: 111.

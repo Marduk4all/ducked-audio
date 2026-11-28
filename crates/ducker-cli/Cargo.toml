@@ -10,4 +10,5 @@ name = "ducker"
 path = "src/main.rs"
 
 [dependencies]
-# clap, anyhow, ducker-core kommen mit Meilenstein 1.6 dazu.
+# Bewusst ohne clap: eigener kleiner Argument-Parser (args.rs), keine weiteren Crates.
+ducker-core.workspace = true

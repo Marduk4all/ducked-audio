@@ -22,8 +22,8 @@ out=THIRD_PARTY_LICENSES.txt
   echo
   cat licenses/leveled-audio-LICENSE-MIT.txt
   echo
-  # Nur was ausgeliefert wird: der Kern (ab Meilenstein 1.6 auf crates/ducker-cli umstellen).
+  # Nur was ausgeliefert wird: das Binary ducker (crates/ducker-cli, enthält ducker-core).
   # Das Entwicklerwerkzeug tools/silero-ref (tract) wird nicht ausgeliefert.
-  cargo about generate -m crates/ducker-core/Cargo.toml about.hbs
+  cargo about generate -m crates/ducker-cli/Cargo.toml about.hbs
 } > "$out"
 echo "geschrieben: $out ($(wc -c < "$out" | tr -d ' ') Bytes)"

@@ -20,7 +20,7 @@ pub mod targets {
     pub const BROADCAST: f64 = -23.0;
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FinishOptions {
     /// Ziel in LUFS; `None` = keine Normalisierung (nur Limiter).
     pub target_lufs: Option<f64>,

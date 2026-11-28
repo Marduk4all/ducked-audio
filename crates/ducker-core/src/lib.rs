@@ -6,6 +6,7 @@ pub mod audio;
 pub mod automation;
 pub mod dsp;
 pub mod finish;
+pub mod pipeline;
 pub mod render;
 pub mod resample;
 pub mod wav;

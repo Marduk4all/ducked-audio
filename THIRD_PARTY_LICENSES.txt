@@ -57,7 +57,7 @@ SOFTWARE.
 RUST-ABHÄNGIGKEITEN
 ===================
 
-- MIT License (22 Pakete)
+- MIT License (23 Pakete)
 - Apache License 2.0 (1 Pakete)
 - Unicode License v3 (1 Pakete)
 
@@ -402,6 +402,7 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 MIT License
 Verwendet von:
+  - ducker-cli 0.1.0
   - ducker-core 0.1.0
 
 MIT License

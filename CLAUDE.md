@@ -19,7 +19,8 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
   (GainAutomation, 1 ms Raster, Raised Cosine, Slew-Limit nur nach unten, `PauseMode`), `render` (Gain anwenden, Mix),
   `automation::target` (Lautheitsziel: Tiefe je Segment aus LU-Abstand), `analysis::loudness` (eigene BS.1770-Messung: Integrated, Momentary, Short-Term, bereichs-/sprachgegatet, True Peak),
   `dsp` (True-Peak-Limiter + Oversampler aus Leveled Audio), `finish` (Normalisierung + Limiter).
-- `crates/ducker-cli` – Binary `ducker` (clap kommt mit Meilenstein 1.6).
+- `crates/ducker-cli` – Binary `ducker` (eigener Argument-Parser `args.rs`, bewusst ohne clap).
+- `ducker-core::pipeline` – gesamter Ablauf (`Settings`, `Preset`, `run`), gemeinsame Basis für CLI und GUI.
 - `crates/ducker-gui` – erst Phase 4.
 - `tools/loudness-ref` – Entwicklerwerkzeug mit `ebur128`: prüft unsere Lautheitsmessung (nie ausgeliefert).
 - `tools/silero-ref` – Entwicklerwerkzeug mit tract (nicht in `default-members`, wird nie ausgeliefert):
@@ -43,7 +44,8 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - Lint: `cargo clippy --workspace --all-targets --all-features -- -D warnings` · Format: `cargo fmt --all`
 - Lizenzen: `cargo deny check` und `scripts/licenses.sh`
 - VAD-Spike: `cargo run -p ducker-core --release --example vad_spike --features testsignals -- [sprache.wav]`
-- Ducken (bis CLI fertig): `cargo run -p ducker-core --release --example duck -- <sprache.wav> <musik.wav> <segmente.txt|auto> <ordner> [offset=3 absenkung=lu12 musik=-6 pausen=zweistufig nachlauf=5 ziel=-16 norm=sprache gate=aus gate_release=1.2]`
+- Ducken: `cargo run --release -p ducker-cli -- process <sprache.wav> <musik.wav> -o <ordner> [--preset podcast --offset 3 --gate 20 --debug …]`
+  (`ducker --help`, `ducker presets`, `ducker analyze <sprache.wav> -o <ordner>`)
 - Lautheit gegen ebur128 prüfen: `cargo run --release -p loudness-ref -- [datei.wav …]`
 - Silero-Werkzeug (`M=assets/models/silero_vad.onnx`):
   `cargo run --release -p silero-ref -- export $M assets/models/silero_vad_v5_16k.bin`
@@ -69,8 +71,7 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 ## Lizenzen
 - `cargo deny check` muss grün sein (nur permissive Lizenzen erlaubt, siehe `deny.toml`).
 - Nach jeder Änderung an Abhängigkeiten: `scripts/licenses.sh` → `THIRD_PARTY_LICENSES.txt` neu erzeugen;
-  die Datei wird mit jedem weitergegebenen Binary ausgeliefert. Ab Meilenstein 1.6 im Skript
-  `crates/ducker-cli/Cargo.toml` statt `ducker-core` verwenden.
+  die Datei wird mit jedem weitergegebenen Binary ausgeliefert (erzeugt aus `crates/ducker-cli`).
 - Keine Audiodateien mit unklarer Lizenz (z. B. macOS-`say`-Ausgaben) ins Repo legen.
 
 ## Verwandtes Projekt

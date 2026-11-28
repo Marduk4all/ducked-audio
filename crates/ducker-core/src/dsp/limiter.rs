@@ -18,7 +18,7 @@ use super::oversampler::PeakOversampler;
 use super::{db_to_lin, lin_to_db};
 use std::collections::VecDeque;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LimiterParams {
     pub ceiling_dbtp: f64,
     pub lookahead_ms: f64,

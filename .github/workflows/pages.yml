@@ -34,6 +34,11 @@ jobs:
           cp docs/images/gui-*-en.png docs/images/gui-*-de.png docs/images/social-preview.jpg _site/images/
           cp assets/icon-256.png _site/images/
           touch _site/.nojekyll
+          # Stylesheet mit Version verlinken, damit Browser (v. a. Safari) nach Änderungen
+          # nicht die alte, zwischengespeicherte Fassung zur neuen Seite verwenden.
+          v=${GITHUB_SHA::7}
+          sed -i "s#href=\"style.css\"#href=\"style.css?v=$v\"#; s#href=\"../style.css\"#href=\"../style.css?v=$v\"#" _site/index.html _site/de/index.html
+          grep -o 'style.css?v=[0-9a-f]*' _site/index.html _site/de/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1303,7 +1303,7 @@ impl App {
     }
 
     /// Sichtbarer Zeitausschnitt der Vorschau.
-    fn view_range(&self) -> Option<(f64, f64)> {
+    pub fn view_range(&self) -> Option<(f64, f64)> {
         match &self.preview {
             Some((_, Ok(p))) => Some(match self.zoom {
                 Zoom::Speech => p.speech_range(),
@@ -1853,6 +1853,13 @@ fn draw_preview(
     let w = ui.available_width().max(200.0);
     let h = 210.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), egui::Sense::click_and_drag());
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::accesskit::Role::Image,
+            true,
+            l.t("Vorschaugrafik", "Preview graph"),
+        )
+    });
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 6.0, Color32::WHITE);
     painter.rect_stroke(

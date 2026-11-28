@@ -66,7 +66,36 @@ fn preview_export_and_result() {
     // Abhören bereit (ohne zu spielen: CI-Rechner haben kein Ausgabegerät)
     assert!(h.query_by_label("▶ Abhören").is_some());
     assert!(h.query_by_label("Ohne Ducking").is_some());
-    // Zoomen und zurück
+    // Strg + Mausrad über der Grafik zoomt hinein, Umschalt + Mausrad verschiebt
+    let v0 = h.state().view_range().unwrap();
+    h.get_by_label("Vorschaugrafik").hover();
+    h.run();
+    for (delta, modifiers) in [
+        (egui::vec2(0.0, 300.0), egui::Modifiers::CTRL),
+        (egui::vec2(0.0, -200.0), egui::Modifiers::SHIFT),
+    ] {
+        h.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta,
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
+            modifiers,
+        });
+        h.run_steps(30);
+        let v = h.state().view_range().unwrap();
+        if modifiers == egui::Modifiers::CTRL {
+            assert!(
+                v.1 - v.0 < (v0.1 - v0.0) * 0.8,
+                "Strg+Rad zoomt nicht: {v0:?} → {v:?}"
+            );
+        } else {
+            assert!(
+                v.0 > v0.0 + 0.01 || v.1 < v0.1 - 0.01,
+                "Umschalt+Rad verschiebt nicht: {v:?}"
+            );
+        }
+    }
+    // Zoomen per Knopf und zurück
     h.get_by_label("+").click();
     h.run();
     h.get_by_label("−").click();

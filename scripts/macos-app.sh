@@ -4,12 +4,16 @@
 #
 # Aufruf:  scripts/macos-app.sh [GUI-Binary] [Zielordner]
 #   Default: target/release/ducker-gui  →  target/release/VoiceOver Ducker.app
-#   Vorher bauen: cargo build --release -p ducker-gui
+#   Ohne Argument baut das Skript die GUI vorher selbst (cargo build --release -p ducker-gui),
+#   damit nie ein veraltetes Binary im Programm landet.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 bin="${1:-$root/target/release/ducker-gui}"
 out="${2:-$(dirname "$bin")}"
+if [ $# -eq 0 ]; then
+  (cd "$root" && cargo build --release -p ducker-gui)
+fi
 version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/Cargo.toml" | head -1)"
 
 [ -x "$bin" ] || { echo "GUI-Binary fehlt: $bin (erst: cargo build --release -p ducker-gui)" >&2; exit 1; }

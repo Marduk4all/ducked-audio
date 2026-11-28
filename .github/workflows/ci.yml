@@ -18,6 +18,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+      - name: Linux-Pakete für die GUI (egui, Dateidialoge – wie Leveled Audio)
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - uses: EmbarkStudios/cargo-deny-action@v2
@@ -29,8 +31,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-unknown-linux-musl
-      - name: Tests (glibc)
+      - name: Linux-Pakete für die GUI (egui, Dateidialoge – wie Leveled Audio)
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+      - name: Tests (glibc, inkl. GUI ohne Fenster)
         run: cargo test --all-features
+      - name: GUI-Binary (glibc, braucht die Desktop-Bibliotheken des Systems)
+        run: |
+          cargo build --release -p ducker-gui
+          readelf -d target/release/ducker-gui | grep NEEDED
       - name: Statisches Release-Binary (musl)
         run: |
           cargo build --release --target x86_64-unknown-linux-musl -p ducker-cli
@@ -64,18 +72,18 @@ jobs:
         run: cargo test --all-features --target x86_64-pc-windows-msvc
       - name: Release-Binary x64
         run: |
-          cargo build --release --target x86_64-pc-windows-msvc -p ducker-cli
+          cargo build --release --target x86_64-pc-windows-msvc -p ducker-cli -p ducker-gui
           cargo build --release --target x86_64-pc-windows-msvc -p ducker-core --example vad_spike --features testsignals
       - name: Release-Binary ARM64 (nur Build)
         run: |
-          cargo build --release --target aarch64-pc-windows-msvc -p ducker-cli
+          cargo build --release --target aarch64-pc-windows-msvc -p ducker-cli -p ducker-gui
           cargo build --release --target aarch64-pc-windows-msvc -p ducker-core --example vad_spike --features testsignals
       - name: Nur Windows-System-DLLs
         shell: pwsh
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1).FullName
-          foreach ($exe in @("target\x86_64-pc-windows-msvc\release\ducker.exe", "target\aarch64-pc-windows-msvc\release\ducker.exe", "target\x86_64-pc-windows-msvc\release\examples\vad_spike.exe")) {
+          foreach ($exe in @("target\x86_64-pc-windows-msvc\release\ducker.exe", "target\aarch64-pc-windows-msvc\release\ducker.exe", "target\x86_64-pc-windows-msvc\release\ducker-gui.exe", "target\aarch64-pc-windows-msvc\release\ducker-gui.exe", "target\x86_64-pc-windows-msvc\release\examples\vad_spike.exe")) {
             $deps = & $dumpbin /dependents $exe
             $deps
             $bad = $deps | Select-String -Pattern 'VCRUNTIME|MSVCP|api-ms-win-crt|ucrtbase'
@@ -101,20 +109,30 @@ jobs:
       - name: Universal-Binary
         run: |
           for t in aarch64-apple-darwin x86_64-apple-darwin; do
-            cargo build --release --target $t -p ducker-cli
+            cargo build --release --target $t -p ducker-cli -p ducker-gui
             cargo build --release --target $t -p ducker-core --example vad_spike --features testsignals
           done
           lipo -create -output ducker-universal \
             target/aarch64-apple-darwin/release/ducker \
             target/x86_64-apple-darwin/release/ducker
           lipo -info ducker-universal
+          lipo -create -output ducker-gui-universal \
+            target/aarch64-apple-darwin/release/ducker-gui \
+            target/x86_64-apple-darwin/release/ducker-gui
+          lipo -info ducker-gui-universal
+          scripts/macos-app.sh "$PWD/ducker-gui-universal" "$PWD"
           lipo -create -output vad_spike-universal \
             target/aarch64-apple-darwin/release/examples/vad_spike \
             target/x86_64-apple-darwin/release/examples/vad_spike
           lipo -info vad_spike-universal
       - name: Nur macOS-Systembibliotheken
         run: |
-          otool -L ducker-universal
+          for b in ducker-universal ducker-gui-universal; do
+            otool -L $b
+          done
+          if otool -L ducker-gui-universal | tail -n +2 | grep -v -E '^\s*/(usr/lib|System/Library)/' | grep -v ':$'; then
+            echo "::error::GUI: Nicht-System-Bibliothek gelinkt"; exit 1
+          fi
           if otool -L ducker-universal | tail -n +2 | grep -v -E '^\s*/(usr/lib|System/Library)/' | grep -v ':$'; then
             echo "::error::Nicht-System-Bibliothek gelinkt"; exit 1
           fi

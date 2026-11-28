@@ -22,7 +22,10 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
   `pipeline` (Gesamtablauf, Presets, Blenden), `qa` (Prüfkriterien für `ducker check` und Bericht).
 - `crates/ducker-cli` – Binary `ducker` (eigener Argument-Parser `args.rs`, bewusst ohne clap).
 - `ducker-core::pipeline` – gesamter Ablauf (`Settings`, `Preset`, `run`), gemeinsame Basis für CLI und GUI.
-- `crates/ducker-gui` – erst Phase 4.
+- `crates/ducker-gui` – Oberfläche (Phase 4, eframe/egui 0.37 + rfd 0.18 wie Leveled Audio): `app` (Ansicht),
+  `export` (Hintergrund-Export, Ordner `<Name>-ducked-<Preset>/` neben der Sprache), `preview` (Vorschau),
+  `theme` (Farben/Abschnittsköpfe aus Leveled Audio – Design muss zur Leveled-Audio-GUI passen), `i18n` (EN/DE).
+- `crates/ducker-cli` ist zugleich Bibliothek (`ducker_cli::job::run_job`): CLI und GUI nutzen denselben Auftrag.
 - `tools/loudness-ref` – Entwicklerwerkzeug mit `ebur128`: prüft unsere Lautheitsmessung (nie ausgeliefert).
 - `tools/silero-ref` – Entwicklerwerkzeug mit tract (nicht in `default-members`, wird nie ausgeliefert):
   exportiert Gewichte, erzeugt die Referenz-Fixture, vergleicht mit tract.
@@ -48,6 +51,8 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - Ducken: `cargo run --release -p ducker-cli -- process <sprache.wav> <musik.wav> -o <ordner> [--preset podcast --offset 3 --gate 20 --debug …]`
   (`ducker --help`, `ducker presets`, `ducker analyze <sprache.wav> -o <ordner>`,
   `ducker batch --music m.wav -o <ordner> a.wav b.wav` bzw. `--list liste.csv`, `ducker check <ergebnisordner>`)
+- GUI: `cargo run --release -p ducker-gui` · macOS-Programm: `scripts/macos-app.sh` · Icon: `scripts/make-icon.py`
+- GUI-Screenshots: `cargo run --release -p ducker-gui --example screenshots -- <sprache.wav> <musik.wav> [ordner]`
 - Lautheit gegen ebur128 prüfen: `cargo run --release -p loudness-ref -- [datei.wav …]`
 - Silero-Werkzeug (`M=assets/models/silero_vad.onnx`):
   `cargo run --release -p silero-ref -- export $M assets/models/silero_vad_v5_16k.bin`
@@ -68,7 +73,8 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - Linux: Release als `x86_64-unknown-linux-musl`, vollständig statisch.
 - `.github/workflows/ci.yml` prüft das alles auf echten Runnern. Lokal testbar: Intel-Mac per
   `cargo test -p ducker-core --target x86_64-apple-darwin` (läuft unter Rosetta).
-- GUI (Phase 4) wird Ausnahmen brauchen (Linux: X11/Wayland/GL, ALSA – auf Desktops vorhanden); vorher klären.
+- GUI-Ausnahme (wie Leveled Audio): Linux-GUI ist glibc und braucht die Desktop-Bibliotheken (GTK3, X11/Wayland, GL);
+  macOS/Windows ohne Zusatzinstallation. Kein Abhören (keine Audio-Bibliothek). Die Kommandozeile bleibt statisch.
 
 ## Lizenzen
 - `cargo deny check` muss grün sein (nur permissive Lizenzen erlaubt, siehe `deny.toml`).

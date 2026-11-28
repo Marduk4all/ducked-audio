@@ -10,6 +10,12 @@ accepted = [
     "Zlib",
     "Unicode-3.0",
     "CDLA-Permissive-2.0",
+    # GUI (eframe/egui, wie Leveled Audio):
+    "BSL-1.0",         # clipboard-win, error-code (Windows)
+    "OFL-1.1",         # eingebettete Schriften (epaint_default_fonts), Text in licenses/
+    "Ubuntu-font-1.0", # dito
+    "Unlicense",
+    "MIT-0",
 ]
 ignore-build-dependencies = true
 ignore-dev-dependencies = true

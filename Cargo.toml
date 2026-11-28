@@ -1,8 +1,14 @@
 [workspace]
 resolver = "3"
-members = ["crates/ducker-core", "crates/ducker-cli", "tools/silero-ref", "tools/loudness-ref"]
+members = [
+    "crates/ducker-core",
+    "crates/ducker-cli",
+    "crates/ducker-gui",
+    "tools/silero-ref",
+    "tools/loudness-ref",
+]
 # Das Referenzwerkzeug (mit tract) wird nur bei Bedarf gebaut, nie ausgeliefert.
-default-members = ["crates/ducker-core", "crates/ducker-cli"]
+default-members = ["crates/ducker-core", "crates/ducker-cli", "crates/ducker-gui"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,9 +17,13 @@ license = "MIT"
 
 [workspace.dependencies]
 ducker-core = { path = "crates/ducker-core", version = "0.1.0" }
+ducker-cli = { path = "crates/ducker-cli" }
 tract-onnx = "0.23"
 anyhow = "1"
 thiserror = "2"
+# GUI (Phase 4), dieselben Versionen wie Leveled Audio
+eframe = "0.37"
+rfd = "0.18"
 
 [profile.dev.package."*"]
 opt-level = 2

@@ -1,0 +1,84 @@
+//! Bedienung ohne Fenster: Dateien setzen, Vorschau abwarten, exportieren, Ergebnis prüfen.
+
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+use ducker_core::AudioBuf;
+use ducker_core::testsignals as ts;
+use ducker_core::wav::{self, WriteOptions};
+use ducker_gui::app::App;
+use ducker_gui::i18n::Lang;
+use eframe::egui;
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
+
+fn temp_dir(name: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("ducker-gui-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn wait(h: &mut Harness<'_, App>, done: impl Fn(&App) -> bool) {
+    let t0 = Instant::now();
+    while !done(h.state()) && t0.elapsed() < Duration::from_secs(120) {
+        std::thread::sleep(Duration::from_millis(30));
+        h.step();
+    }
+    assert!(done(h.state()), "Zeitüberschreitung");
+}
+
+#[test]
+fn preview_export_and_result() {
+    let dir = temp_dir("flow");
+    let sr = 16_000;
+    let speech = dir.join("sprecher.wav");
+    let music = dir.join("musik.wav");
+    wav::write(
+        &speech,
+        &AudioBuf::mono(sr, ts::pseudo_speech(sr, 4.0, 140.0, -22.0, 1)),
+        WriteOptions::default(),
+    )
+    .unwrap();
+    wav::write(
+        &music,
+        &AudioBuf::mono(sr, ts::pink_noise(sr, 6.0, -18.0, 2)),
+        WriteOptions::default(),
+    )
+    .unwrap();
+
+    let files = vec![speech.clone(), music.clone()];
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(760.0, 1400.0))
+        .allow_missing_glyphs()
+        .build_eframe(move |cc| {
+            let mut app = App::new(cc);
+            app.lang = Lang::De;
+            app.add_files(files.clone());
+            app
+        });
+    h.run_steps(2);
+    assert_eq!(h.state().speech, vec![speech.clone()]);
+    assert_eq!(h.state().music, Some(music.clone()));
+    wait(&mut h, |a| a.preview_ready());
+    h.run_steps(2);
+    assert!(h.query_by_label("Vorschau").is_some());
+
+    h.get_by_label("▶ Exportieren").click();
+    h.run_steps(2);
+    wait(&mut h, |a| a.is_finished());
+    h.run_steps(4);
+    assert!(h.query_by_label("Status: fertig ✔").is_some());
+    let out = dir.join("sprecher-ducked-podcast");
+    for f in ["mix.wav", "speech.wav", "music_ducked.wav", "report.txt"] {
+        assert!(out.join(f).exists(), "{f}");
+    }
+
+    // Zweiter Export: Rückfrage, Abbrechen ändert nichts
+    h.get_by_label("▶ Exportieren").click();
+    h.run_steps(2);
+    h.get_by_label("Abbrechen").click();
+    h.run_steps(2);
+    assert!(!h.state().is_running());
+    let _ = std::fs::remove_dir_all(&dir);
+}

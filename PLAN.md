@@ -457,3 +457,31 @@ Wunsch: In Sprechpausen sind auf der Sprachspur Wind und Hintergrundgeräusche z
   statt rayon (keine neue Abhängigkeit), Standard min(Kerne, 4), `--jobs N`. Übersicht in `batch.csv`.
 - Echtmaterial: alle drei Aufnahmen im Batch (Fade-in 2 s, Nachlauf 6 s) in 2,5 s, alle bestanden.
 - Tests: 116.
+
+## 22. Phase 4: GUI im Stil von Leveled Audio (2026-11-28)
+
+Wunsch: gleiche Ansätze und gleiches Aussehen wie Leveled Audio („aus einer Hand“).
+- **Technik wie Leveled Audio:** eframe/egui 0.37, rfd 0.18 (gleiche Versionen), egui_kittest für Tests
+  und Screenshots (nur Entwicklung). Neue Abhängigkeiten nur im Crate `ducker-gui`; Kern und CLI unverändert.
+- **Design übernommen:** Farbschema (Indigo/Türkis/Gold, Lavendel-Flächen, 6-px-Rundungen), Kopfzeile mit
+  Programmnamen und 🌐 EN/DE (Standard Englisch wie Leveled Audio), nummerierte Abschnitte, einklappbare
+  Gruppen mit „Feineinstellungen“, Export-Leiste unten mit „▶ Exportieren“, „Parallele Dateien“ und Statuszeile,
+  Rückfrage-Dialog beim Überschreiben (Überschreiben / Vorhandene überspringen / Abbrechen), Ergebnistabelle,
+  „Ordner öffnen“. Icon im selben Stil (`scripts/make-icon.py`, Verlauf Indigo → Türkis, goldene Gain-Kurve).
+- **Workflow:** 1 Eingabe (Sprachdateien, Musik, Start der Sprache; Ziehen ins Fenster, Namen mit
+  „musik/music“ werden zur Musik) → 2 Einstellungen (Preset + 7 Gruppen) → 3 Vorschau → 4 Ergebnis.
+  Export je Sprachdatei in `<Name>-ducked-<Preset>/` neben dem Original (wie Leveled Audio neben das Original).
+- **Neu gegenüber Leveled Audio: Vorschau.** Rechnet nach jeder Änderung automatisch (400 ms Verzögerung,
+  Hintergrund-Thread, WAV-Cache): Sprache, Musik vor/nach dem Ducking, goldene Gain-Kurve, Segmente,
+  Ausschnitt „Sprachbereich“ oder „Gesamt“, Maus zeigt Zeit und Gain; darunter Messwerte und Prüfung.
+- CLI ist jetzt auch Bibliothek (`ducker_cli::job`); GUI-Export = `run_job` wie `ducker process`.
+  Dabei behoben: Ordner wurde bei defekter Eingabe schon vor dem Lesen angelegt.
+- Tests: Export (ok + Fehler + Überspringen), Vorschau-Verdichtung, Barrierefreiheit (alle Bedienelemente
+  mit Namen, beide Sprachen, alles aufgeklappt), Bedienablauf ohne Fenster (Vorschau → Export → Status →
+  Rückfrage). Gesamt 122.
+- Plattformen: macOS nur Systemframeworks (geprüft), App-Bundle per `scripts/macos-app.sh`; Windows statische
+  C-Laufzeit; Linux glibc mit Desktop-Bibliotheken (Ausnahme wie bei Leveled Audio). CI baut und prüft alle.
+- Lizenzen: zusätzlich BSL-1.0, OFL-1.1, Ubuntu-font-1.0, Unlicense, MIT-0 erlaubt (wie Leveled Audio);
+  Schriftlizenzen in `licenses/`, `THIRD_PARTY_LICENSES.txt` aus dem GUI-Manifest.
+- Noch nicht: Presets speichern/laden (Leveled Audio hat TOML – hier ohne serde noch offen), Abhören,
+  manuelle Segmentdatei in der GUI (nur CLI), README/Anleitung mit Screenshots.

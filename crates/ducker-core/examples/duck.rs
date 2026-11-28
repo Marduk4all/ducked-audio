@@ -29,7 +29,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use ducker_core::AudioBuf;
 use ducker_core::align::{AlignOptions, LengthMode, align};
 use ducker_core::analysis::loudness::Loudness;
-use ducker_core::analysis::silero::{FRAME, SAMPLE_RATE, SileroVad};
+use ducker_core::analysis::vad::{VadParams, detect};
 use ducker_core::automation::envelope::{EnvelopeParams, GainAutomation};
 use ducker_core::automation::gate::{GateParams, speech_gate};
 use ducker_core::automation::segments::{self, Segment};
@@ -39,34 +39,17 @@ use ducker_core::automation::target::{
 use ducker_core::dsp::db_to_lin;
 use ducker_core::finish::{FinishOptions, finish_on};
 use ducker_core::render::{apply_gain, mix};
-use ducker_core::resample::resample;
 use ducker_core::wav::{self, WriteOptions};
 
-/// Vorläufige automatische Segmentierung: Hysterese 0,5/0,35, min. 200 ms.
+/// Automatische Segmentierung mit Silero (Kern, `analysis::vad`).
 fn auto_segments(speech: &AudioBuf) -> Result<Vec<Segment>> {
-    let mono = AudioBuf::mono(speech.sr, speech.to_mono());
-    let x = resample(&mono, SAMPLE_RATE)?.channels.remove(0);
-    let probs = SileroVad::embedded()?.process(&x);
-    let frame_s = FRAME as f64 / SAMPLE_RATE as f64;
-    let mut segs = Vec::new();
-    let mut start: Option<usize> = None;
-    for (i, p) in probs.iter().enumerate() {
-        match start {
-            None if *p >= 0.5 => start = Some(i),
-            Some(s) if *p < 0.35 => {
-                segs.push(Segment::new(s as f64 * frame_s, i as f64 * frame_s));
-                start = None;
-            }
-            _ => {}
-        }
-    }
-    if let Some(s) = start {
-        segs.push(Segment::new(
-            s as f64 * frame_s,
-            probs.len() as f64 * frame_s,
-        ));
-    }
-    Ok(segments::drop_short(segs, 0.2))
+    let d = detect(speech, &VadParams::default())?;
+    println!(
+        "Silero: {:.0} % Sprache, {} leise Segmente verworfen",
+        d.speech_fraction() * 100.0,
+        d.dropped_quiet
+    );
+    Ok(d.segments)
 }
 
 const KEYS: [&str; 9] = [

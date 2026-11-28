@@ -14,7 +14,7 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 ## Struktur
 - `crates/ducker-core` – gesamte DSP-Logik, keine CLI-/GUI-Abhängigkeiten.
   Module: `audio` (AudioBuf), `wav` (RIFF/RF64/BW64 lesen, schreiben mit Dither, RF64 > 4 GB),
-  `resample` (rubato), `align` (Rate, Kanäle, Offset, Länge), `analysis::silero` (VAD-Netz),
+  `resample` (rubato), `align` (Rate, Kanäle, Offset, Länge), `analysis::silero` (VAD-Netz), `analysis::vad` (Segmentierung: Hysterese, Mindestlänge, Energie-Gate),
   `automation::segments` (Segmente, Import Audacity/CSV, Überbrückung), `automation::gate` (Sprach-Gate in Sprechpausen), `automation::envelope`
   (GainAutomation, 1 ms Raster, Raised Cosine, Slew-Limit nur nach unten, `PauseMode`), `render` (Gain anwenden, Mix),
   `automation::target` (Lautheitsziel: Tiefe je Segment aus LU-Abstand), `analysis::loudness` (eigene BS.1770-Messung: Integrated, Momentary, Short-Term, bereichs-/sprachgegatet, True Peak),

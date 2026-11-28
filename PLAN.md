@@ -402,3 +402,18 @@ Wunsch: In Sprechpausen sind auf der Sprachspur Wind und Hintergrundgeräusche z
   Pausen < 1 s bleiben offen. Schließzeit einstellbar (`duck`: `gate_release=…`).
 - Musik-Grundpegel: Hörtest → **−6 LU** ist Standard im `duck`-Beispiel (`musik=aus` schaltet ab).
 - Hörtest bestätigt: Schließzeit **1,2 s** passt (bleibt Standard).
+
+## 19. Meilenstein 1.3/1.4: Sprachsegmentierung im Kern (2026-11-28)
+
+- `analysis::vad::detect(&AudioBuf, &VadParams) -> Detection` ersetzt die vorläufige Segmentierung
+  aus den Beispielen. Analysekopie Mono/16 kHz → Silero → Hysterese (0,5/0,35) → Lücken schließen
+  (`merge_gap`, Default 0) → Mindestlänge 200 ms → Energie-Gate (Segment-RMS < −55 dBFS fällt weg).
+- `Detection`: Wahrscheinlichkeiten je Frame (für die GUI-Anzeige), Segmente, verworfene Segmente,
+  Sprachanteil. Alle Schwellen sind Parameter (später GUI/Presets).
+- Tests: Hysterese, Mindestlänge, Lückenschluss, Energie-Gate; Wind (−15 dBFS), Knackser (−3 dBFS),
+  Rauschen und Stille lösen bei 44,1 kHz Stereo kein Segment aus.
+- Echtmaterial: Segmente identisch mit der hörgetesteten Vorversion (8/4/2 Segmente, 3–11 % Sprache).
+  Leisestes Sprachsegment −32 dBFS → Energie-Gate hat 23 dB Abstand, verwirft nichts.
+- Merkmals-VAD entfällt endgültig (siehe §13). Frame-Recall gegen Labels (ursprünglich 1.4) nicht
+  gemessen: Es gibt keine handgesetzten Labels; der Hörtest ersetzt die Messung.
+- Tests: 102.

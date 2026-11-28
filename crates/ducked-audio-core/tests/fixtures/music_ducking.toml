@@ -1,0 +1,65 @@
+# Ducked Audio – Preset
+# Laden: in der Oberfläche „Laden…“ bzw. ducked-audio process --preset-file <datei>.
+# Fehlende Werte nehmen die Vorgabe (Preset „podcast“). Der Sprach-Offset gehört nicht dazu.
+name = "music ducking"
+
+[ducking]
+# target = Tiefe je Segment aus dem Lautheitsabstand, fixed = feste Absenkung
+mode = "target"
+gap_lu = 20.0          # Sprache so viele LU über der Musik
+min_depth_db = 3.0
+max_depth_db = 24.0
+
+[envelope]
+# Zeiten in Sekunden, Raten in dB/s; pauses = "two_stage" (zweistufig) oder "full"
+pauses = "full"
+preroll = 0.2
+attack = 0.7
+hold = 0.3
+release = 1.2
+bridge_gap = 1.5
+max_down_rate = 80.0
+max_up_rate = 20.0
+
+[music]
+# bed: ungeduckte Musik auf level_lu relativ zur Sprache bringen
+bed = true
+level_lu = -6.0
+fade_in = 0.0
+fade_out = 2.0
+# length: "longest", "music" oder "speech" (Sprachende + tail)
+length = "longest"
+
+[gate]
+# Sprachspur in Sprechpausen um depth_db absenken (Wind, Atmen, Raum)
+enabled = true
+depth_db = 25.0
+preroll = 0.15
+open = 0.15
+hold = 0.4
+close = 1.2
+bridge_gap = 1.0
+
+[vad]
+# Silero-Wahrscheinlichkeiten 0…1, Zeiten in Sekunden, Energie-Gate in dBFS
+threshold = 0.5
+release = 0.35
+merge_gap = 0.0
+min_speech = 0.2
+energy_gate = true
+min_level_db = -55.0
+
+[loudness]
+normalize = true
+target_lufs = -16.0
+# on_speech: Lautheit an den Sprachstellen messen (sonst über den ganzen Mix)
+on_speech = true
+limiter = true
+ceiling_dbtp = -1.0
+lookahead_ms = 5.0
+release_ms = 100.0
+oversampling = 8
+
+[output]
+# int16 (mit Dither), int24 oder float32
+format = "int24"

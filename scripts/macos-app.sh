@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
-# Baut aus der GUI ein macOS-Programm „VoiceOver Ducker.app“ (mit Icon), das sich per
+# Baut aus der GUI ein macOS-Programm „Ducked Audio.app“ (mit Icon), das sich per
 # Doppelklick (Finder, Dock, Launchpad) ohne Terminal-Fenster starten lässt.
 #
 # Aufruf:  scripts/macos-app.sh [GUI-Binary] [Zielordner]
-#   Default: target/release/ducker-gui  →  target/release/VoiceOver Ducker.app
-#   Ohne Argument baut das Skript die GUI vorher selbst (cargo build --release -p ducker-gui),
+#   Default: target/release/ducked-audio-gui  →  target/release/Ducked Audio.app
+#   Ohne Argument baut das Skript die GUI vorher selbst (cargo build --release -p ducked-audio-gui),
 #   damit nie ein veraltetes Binary im Programm landet.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-bin="${1:-$root/target/release/ducker-gui}"
+bin="${1:-$root/target/release/ducked-audio-gui}"
 out="${2:-$(dirname "$bin")}"
 if [ $# -eq 0 ]; then
-  (cd "$root" && cargo build --release -p ducker-gui)
+  (cd "$root" && cargo build --release -p ducked-audio-gui)
 fi
 version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/Cargo.toml" | head -1)"
 
-[ -x "$bin" ] || { echo "GUI-Binary fehlt: $bin (erst: cargo build --release -p ducker-gui)" >&2; exit 1; }
+[ -x "$bin" ] || { echo "GUI-Binary fehlt: $bin (erst: cargo build --release -p ducked-audio-gui)" >&2; exit 1; }
 
-name="VoiceOver Ducker"
+name="Ducked Audio"
 app="$out/$name.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$bin" "$app/Contents/MacOS/ducker-gui"
-chmod +x "$app/Contents/MacOS/ducker-gui"
+cp "$bin" "$app/Contents/MacOS/ducked-audio-gui"
+chmod +x "$app/Contents/MacOS/ducked-audio-gui"
 cp -r "$root/licenses" "$app/Contents/Resources/"
 cp "$root/THIRD_PARTY_LICENSES.txt" "$app/Contents/Resources/"
 
@@ -44,9 +44,9 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <dict>
   <key>CFBundleName</key><string>$name</string>
   <key>CFBundleDisplayName</key><string>$name</string>
-  <key>CFBundleIdentifier</key><string>org.voiceoverducker.gui</string>
+  <key>CFBundleIdentifier</key><string>org.duckedaudio.gui</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
-  <key>CFBundleExecutable</key><string>ducker-gui</string>
+  <key>CFBundleExecutable</key><string>ducked-audio-gui</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleVersion</key><string>$version</string>
   <key>CFBundleShortVersionString</key><string>$version</string>

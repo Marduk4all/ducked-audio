@@ -1,14 +1,14 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/ducker-core",
-    "crates/ducker-cli",
-    "crates/ducker-gui",
+    "crates/ducked-audio-core",
+    "crates/ducked-audio-cli",
+    "crates/ducked-audio-gui",
     "tools/silero-ref",
     "tools/loudness-ref",
 ]
 # Das Referenzwerkzeug (mit tract) wird nur bei Bedarf gebaut, nie ausgeliefert.
-default-members = ["crates/ducker-core", "crates/ducker-cli", "crates/ducker-gui"]
+default-members = ["crates/ducked-audio-core", "crates/ducked-audio-cli", "crates/ducked-audio-gui"]
 
 [workspace.package]
 version = "0.1.0"
@@ -16,8 +16,8 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
-ducker-core = { path = "crates/ducker-core", version = "0.1.0" }
-ducker-cli = { path = "crates/ducker-cli" }
+ducked-audio-core = { path = "crates/ducked-audio-core", version = "0.1.0" }
+ducked-audio-cli = { path = "crates/ducked-audio-cli" }
 tract-onnx = "0.23"
 anyhow = "1"
 thiserror = "2"

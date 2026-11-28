@@ -956,14 +956,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
-name = "ducker-cli"
+name = "ducked-audio-cli"
 version = "0.1.0"
 dependencies = [
- "ducker-core",
+ "ducked-audio-core",
 ]
 
 [[package]]
-name = "ducker-core"
+name = "ducked-audio-core"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -972,11 +972,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "ducker-gui"
+name = "ducked-audio-gui"
 version = "0.1.0"
 dependencies = [
- "ducker-cli",
- "ducker-core",
+ "ducked-audio-cli",
+ "ducked-audio-core",
  "eframe",
  "egui_kittest",
  "egui_system_font_provider",
@@ -2120,7 +2120,7 @@ name = "loudness-ref"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "ducker-core",
+ "ducked-audio-core",
  "ebur128",
 ]
 
@@ -3541,7 +3541,7 @@ name = "silero-ref"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "ducker-core",
+ "ducked-audio-core",
  "tract-onnx",
 ]
 

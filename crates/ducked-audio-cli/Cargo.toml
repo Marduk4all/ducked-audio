@@ -1,0 +1,18 @@
+[package]
+name = "ducked-audio-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "ducked_audio_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ducked-audio"
+path = "src/main.rs"
+
+[dependencies]
+# Bewusst ohne clap: eigener kleiner Argument-Parser (args.rs), keine weiteren Crates.
+ducked-audio-core.workspace = true

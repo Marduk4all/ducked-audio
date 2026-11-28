@@ -1,4 +1,4 @@
-//! Vergleicht `ducker_core::analysis::loudness` mit dem Crate `ebur128`.
+//! Vergleicht `ducked_audio_core::analysis::loudness` mit dem Crate `ebur128`.
 //!
 //!   cargo run --release -p loudness-ref -- [datei.wav …]
 //!
@@ -6,9 +6,9 @@
 //! max. Momentary und True Peak beider Implementierungen mit Differenz.
 
 use anyhow::Result;
-use ducker_core::AudioBuf;
-use ducker_core::analysis::loudness::{Loudness, true_peak_dbtp};
-use ducker_core::testsignals as ts;
+use ducked_audio_core::AudioBuf;
+use ducked_audio_core::analysis::loudness::{Loudness, true_peak_dbtp};
+use ducked_audio_core::testsignals as ts;
 use ebur128::{EbuR128, Mode};
 
 struct Values {
@@ -119,7 +119,7 @@ fn main() -> Result<()> {
         }
     }
     for f in &files {
-        let (b, _) = ducker_core::wav::read(f)?;
+        let (b, _) = ducked_audio_core::wav::read(f)?;
         worst = worst.max(compare(f.rsplit('/').next().unwrap_or(f), &b)?);
     }
     println!("\nGrößte Lautheitsabweichung: {worst:.3} LU");

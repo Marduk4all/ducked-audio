@@ -37,15 +37,15 @@ jobs:
         run: cargo test --all-features
       - name: GUI-Binary (glibc, braucht die Desktop-Bibliotheken des Systems)
         run: |
-          cargo build --release -p ducker-gui
-          readelf -d target/release/ducker-gui | grep NEEDED
+          cargo build --release -p ducked-audio-gui
+          readelf -d target/release/ducked-audio-gui | grep NEEDED
       - name: Statisches Release-Binary (musl)
         run: |
-          cargo build --release --target x86_64-unknown-linux-musl -p ducker-cli
-          cargo build --release --target x86_64-unknown-linux-musl -p ducker-core --example vad_spike --features testsignals
+          cargo build --release --target x86_64-unknown-linux-musl -p ducked-audio-cli
+          cargo build --release --target x86_64-unknown-linux-musl -p ducked-audio-core --example vad_spike --features testsignals
       - name: Keine dynamischen Abhängigkeiten
         run: |
-          B=target/x86_64-unknown-linux-musl/release/ducker
+          B=target/x86_64-unknown-linux-musl/release/ducked-audio
           file "$B"
           # "statically linked" oder "static-pie linked" – entscheidend: kein Loader, keine Bibliotheken.
           if readelf -l "$B" | grep -q INTERP; then echo "::error::Binary braucht einen dynamischen Loader"; exit 1; fi
@@ -53,12 +53,12 @@ jobs:
           echo "OK: vollständig statisch"
       - name: Binary läuft (Silero eingebettet)
         run: |
-          target/x86_64-unknown-linux-musl/release/ducker --version
-          target/x86_64-unknown-linux-musl/release/ducker presets
+          target/x86_64-unknown-linux-musl/release/ducked-audio --version
+          target/x86_64-unknown-linux-musl/release/ducked-audio presets
           target/x86_64-unknown-linux-musl/release/examples/vad_spike
       - name: Läuft auf minimalem System (Alpine, ohne Zusatzpakete)
         run: |
-          docker run --rm -v "$PWD/target/x86_64-unknown-linux-musl/release:/app" alpine:latest /app/ducker --version
+          docker run --rm -v "$PWD/target/x86_64-unknown-linux-musl/release:/app" alpine:latest /app/ducked-audio --version
           docker run --rm -v "$PWD/target/x86_64-unknown-linux-musl/release/examples:/app" alpine:latest /app/vad_spike
 
   windows:
@@ -72,18 +72,18 @@ jobs:
         run: cargo test --all-features --target x86_64-pc-windows-msvc
       - name: Release-Binary x64
         run: |
-          cargo build --release --target x86_64-pc-windows-msvc -p ducker-cli -p ducker-gui
-          cargo build --release --target x86_64-pc-windows-msvc -p ducker-core --example vad_spike --features testsignals
+          cargo build --release --target x86_64-pc-windows-msvc -p ducked-audio-cli -p ducked-audio-gui
+          cargo build --release --target x86_64-pc-windows-msvc -p ducked-audio-core --example vad_spike --features testsignals
       - name: Release-Binary ARM64 (nur Build)
         run: |
-          cargo build --release --target aarch64-pc-windows-msvc -p ducker-cli -p ducker-gui
-          cargo build --release --target aarch64-pc-windows-msvc -p ducker-core --example vad_spike --features testsignals
+          cargo build --release --target aarch64-pc-windows-msvc -p ducked-audio-cli -p ducked-audio-gui
+          cargo build --release --target aarch64-pc-windows-msvc -p ducked-audio-core --example vad_spike --features testsignals
       - name: Nur Windows-System-DLLs
         shell: pwsh
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1).FullName
-          foreach ($exe in @("target\x86_64-pc-windows-msvc\release\ducker.exe", "target\aarch64-pc-windows-msvc\release\ducker.exe", "target\x86_64-pc-windows-msvc\release\ducker-gui.exe", "target\aarch64-pc-windows-msvc\release\ducker-gui.exe", "target\x86_64-pc-windows-msvc\release\examples\vad_spike.exe")) {
+          foreach ($exe in @("target\x86_64-pc-windows-msvc\release\ducked-audio.exe", "target\aarch64-pc-windows-msvc\release\ducked-audio.exe", "target\x86_64-pc-windows-msvc\release\ducked-audio-gui.exe", "target\aarch64-pc-windows-msvc\release\ducked-audio-gui.exe", "target\x86_64-pc-windows-msvc\release\examples\vad_spike.exe")) {
             $deps = & $dumpbin /dependents $exe
             $deps
             $bad = $deps | Select-String -Pattern 'VCRUNTIME|MSVCP|api-ms-win-crt|ucrtbase'
@@ -91,8 +91,8 @@ jobs:
           }
       - name: Binary läuft
         run: |
-          target\x86_64-pc-windows-msvc\release\ducker.exe --version
-          target\x86_64-pc-windows-msvc\release\ducker.exe presets
+          target\x86_64-pc-windows-msvc\release\ducked-audio.exe --version
+          target\x86_64-pc-windows-msvc\release\ducked-audio.exe presets
           target\x86_64-pc-windows-msvc\release\examples\vad_spike.exe
 
   macos:
@@ -105,40 +105,40 @@ jobs:
       - name: Tests (Apple Silicon)
         run: cargo test --all-features
       - name: Tests (Intel, unter Rosetta)
-        run: cargo test -p ducker-core --all-features --target x86_64-apple-darwin
+        run: cargo test -p ducked-audio-core --all-features --target x86_64-apple-darwin
       - name: Universal-Binary
         run: |
           for t in aarch64-apple-darwin x86_64-apple-darwin; do
-            cargo build --release --target $t -p ducker-cli -p ducker-gui
-            cargo build --release --target $t -p ducker-core --example vad_spike --features testsignals
+            cargo build --release --target $t -p ducked-audio-cli -p ducked-audio-gui
+            cargo build --release --target $t -p ducked-audio-core --example vad_spike --features testsignals
           done
-          lipo -create -output ducker-universal \
-            target/aarch64-apple-darwin/release/ducker \
-            target/x86_64-apple-darwin/release/ducker
-          lipo -info ducker-universal
-          lipo -create -output ducker-gui-universal \
-            target/aarch64-apple-darwin/release/ducker-gui \
-            target/x86_64-apple-darwin/release/ducker-gui
-          lipo -info ducker-gui-universal
-          scripts/macos-app.sh "$PWD/ducker-gui-universal" "$PWD"
+          lipo -create -output ducked-audio-universal \
+            target/aarch64-apple-darwin/release/ducked-audio \
+            target/x86_64-apple-darwin/release/ducked-audio
+          lipo -info ducked-audio-universal
+          lipo -create -output ducked-audio-gui-universal \
+            target/aarch64-apple-darwin/release/ducked-audio-gui \
+            target/x86_64-apple-darwin/release/ducked-audio-gui
+          lipo -info ducked-audio-gui-universal
+          scripts/macos-app.sh "$PWD/ducked-audio-gui-universal" "$PWD"
           lipo -create -output vad_spike-universal \
             target/aarch64-apple-darwin/release/examples/vad_spike \
             target/x86_64-apple-darwin/release/examples/vad_spike
           lipo -info vad_spike-universal
       - name: Nur macOS-Systembibliotheken
         run: |
-          for b in ducker-universal ducker-gui-universal; do
+          for b in ducked-audio-universal ducked-audio-gui-universal; do
             otool -L $b
           done
-          if otool -L ducker-gui-universal | tail -n +2 | grep -v -E '^\s*/(usr/lib|System/Library)/' | grep -v ':$'; then
+          if otool -L ducked-audio-gui-universal | tail -n +2 | grep -v -E '^\s*/(usr/lib|System/Library)/' | grep -v ':$'; then
             echo "::error::GUI: Nicht-System-Bibliothek gelinkt"; exit 1
           fi
-          if otool -L ducker-universal | tail -n +2 | grep -v -E '^\s*/(usr/lib|System/Library)/' | grep -v ':$'; then
+          if otool -L ducked-audio-universal | tail -n +2 | grep -v -E '^\s*/(usr/lib|System/Library)/' | grep -v ':$'; then
             echo "::error::Nicht-System-Bibliothek gelinkt"; exit 1
           fi
       - name: Binary läuft (arm64 und x86_64)
         run: |
-          arch -arm64 ./ducker-universal --version
-          arch -x86_64 ./ducker-universal presets
+          arch -arm64 ./ducked-audio-universal --version
+          arch -x86_64 ./ducked-audio-universal presets
           arch -arm64 ./vad_spike-universal
           arch -x86_64 ./vad_spike-universal

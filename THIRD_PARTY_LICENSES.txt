@@ -1,5 +1,5 @@
-VoiceOver Ducker – Lizenzen von Drittkomponenten
-================================================
+Ducked Audio – Lizenzen von Drittkomponenten
+============================================
 
 Dieses Programm enthält folgende Komponenten Dritter.
 
@@ -54,8 +54,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-SCHRIFTEN DER OBERFLÄCHE (nur ducker-gui, eingebettet über egui)
-==================================================================
+SCHRIFTEN DER OBERFLÄCHE (nur ducked-audio-gui, eingebettet über egui)
+======================================================================
 Hack, Noto Emoji – SIL Open Font License 1.1:
 
 This Font Software is licensed under the SIL Open Font License,
@@ -5031,9 +5031,9 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 MIT License
 Verwendet von:
-  - ducker-cli 0.1.0
-  - ducker-core 0.1.0
-  - ducker-gui 0.1.0
+  - ducked-audio-cli 0.1.0
+  - ducked-audio-core 0.1.0
+  - ducked-audio-gui 0.1.0
   - accesskit 0.25.2
   - accesskit_atspi_common 0.21.1
   - accesskit_consumer 0.39.2

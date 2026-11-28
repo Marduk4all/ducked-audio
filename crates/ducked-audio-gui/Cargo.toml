@@ -1,0 +1,24 @@
+[package]
+name = "ducked-audio-gui"
+description = "Ducked Audio – Oberfläche: Musik unter Sprache ducken"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "ducked-audio-gui"
+path = "src/main.rs"
+
+[dependencies]
+# Wie Leveled Audio: eframe/egui für die Oberfläche, rfd für Dateidialoge.
+ducked-audio-core.workspace = true
+ducked-audio-cli.workspace = true
+eframe.workspace = true
+rfd.workspace = true
+
+[dev-dependencies]
+# Nur Tests und Screenshots (nie ausgeliefert): GUI ohne Fenster rendern und bedienen.
+egui_kittest = { version = "0.37", features = ["eframe", "wgpu", "snapshot"] }
+egui_system_font_provider = "0.37"
+ducked-audio-core = { workspace = true, features = ["testsignals"] }

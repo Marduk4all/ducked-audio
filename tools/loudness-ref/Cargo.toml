@@ -7,6 +7,6 @@ license.workspace = true
 publish = false
 
 [dependencies]
-ducker-core = { workspace = true, features = ["testsignals"] }
+ducked-audio-core = { workspace = true, features = ["testsignals"] }
 ebur128 = "0.1"
 anyhow.workspace = true

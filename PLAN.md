@@ -395,3 +395,5 @@ Wunsch: In Sprechpausen sind auf der Sprachspur Wind und Hintergrundgeräusche z
   der Limiter greift nur noch bis 2,4 dB statt 4,7 dB – die stärksten Spitzen lagen also in den Pausen.
 - Risiko: Leise Sprache, die Silero nicht erkennt, wird mit abgesenkt → Tiefe moderat wählen.
 - Tests: 96.
+- Hörtest: Je nach Situation klingt **20 dB** am besten → `GateParams::default()` = 20 dB.
+  Bleibt einstellbar (später GUI-Regler); im `duck`-Beispiel weiterhin `gate=aus` als Default.

@@ -9,7 +9,7 @@
 //! - `musik=-6`         Musik-Grundpegel: ungeduckte Musik 6 LU unter der Sprache
 //!   (Default `aus`; wird nur leiser, nie lauter)
 //! - `pausen=zweistufig` `zweistufig` (Default) | `langsam` | `voll`
-//! - `gate=12`         Sprachspur zwischen den Segmenten um 12 dB absenken (Wind, Rauschen;
+//! - `gate=20`         Sprachspur zwischen den Segmenten um 20 dB absenken (Wind, Rauschen;
 //!   Default `aus`)
 //! - `nachlauf=5`       Ausgabe endet 5 s nach Sprachende (Default: volle Musiklänge)
 //! - `ziel=-16`         Lautheit des fertigen Mixes in LUFS (Default −16), `ziel=aus` = nicht normalisieren

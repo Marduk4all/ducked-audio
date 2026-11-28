@@ -36,7 +36,7 @@ pub struct GateParams {
 impl Default for GateParams {
     fn default() -> Self {
         Self {
-            depth_db: 12.0,
+            depth_db: 20.0,
             preroll: 0.15,
             open: 0.05,
             hold: 0.25,

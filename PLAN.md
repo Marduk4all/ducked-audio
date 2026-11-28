@@ -401,3 +401,4 @@ Wunsch: In Sprechpausen sind auf der Sprachspur Wind und Hintergrundgeräusche z
   vor Sprachbeginn), Halten 400 ms, **Schließen 1,2 s** (Raised Cosine, max. ~26 dB/s bei 20 dB),
   Pausen < 1 s bleiben offen. Schließzeit einstellbar (`duck`: `gate_release=…`).
 - Musik-Grundpegel: Hörtest → **−6 LU** ist Standard im `duck`-Beispiel (`musik=aus` schaltet ab).
+- Hörtest bestätigt: Schließzeit **1,2 s** passt (bleibt Standard).

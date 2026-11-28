@@ -18,7 +18,8 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
   `automation::segments` (Segmente, Import Audacity/CSV, Überbrückung), `automation::gate` (Sprach-Gate in Sprechpausen), `automation::envelope`
   (GainAutomation, 1 ms Raster, Raised Cosine, Slew-Limit nur nach unten, `PauseMode`), `render` (Gain anwenden, Mix),
   `automation::target` (Lautheitsziel: Tiefe je Segment aus LU-Abstand), `analysis::loudness` (eigene BS.1770-Messung: Integrated, Momentary, Short-Term, bereichs-/sprachgegatet, True Peak),
-  `dsp` (True-Peak-Limiter + Oversampler aus Leveled Audio), `finish` (Normalisierung + Limiter).
+  `dsp` (True-Peak-Limiter + Oversampler aus Leveled Audio), `finish` (Normalisierung + Limiter),
+  `pipeline` (Gesamtablauf, Presets, Blenden), `qa` (Prüfkriterien für `ducker check` und Bericht).
 - `crates/ducker-cli` – Binary `ducker` (eigener Argument-Parser `args.rs`, bewusst ohne clap).
 - `ducker-core::pipeline` – gesamter Ablauf (`Settings`, `Preset`, `run`), gemeinsame Basis für CLI und GUI.
 - `crates/ducker-gui` – erst Phase 4.
@@ -45,7 +46,8 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - Lizenzen: `cargo deny check` und `scripts/licenses.sh`
 - VAD-Spike: `cargo run -p ducker-core --release --example vad_spike --features testsignals -- [sprache.wav]`
 - Ducken: `cargo run --release -p ducker-cli -- process <sprache.wav> <musik.wav> -o <ordner> [--preset podcast --offset 3 --gate 20 --debug …]`
-  (`ducker --help`, `ducker presets`, `ducker analyze <sprache.wav> -o <ordner>`)
+  (`ducker --help`, `ducker presets`, `ducker analyze <sprache.wav> -o <ordner>`,
+  `ducker batch --music m.wav -o <ordner> a.wav b.wav` bzw. `--list liste.csv`, `ducker check <ergebnisordner>`)
 - Lautheit gegen ebur128 prüfen: `cargo run --release -p loudness-ref -- [datei.wav …]`
 - Silero-Werkzeug (`M=assets/models/silero_vad.onnx`):
   `cargo run --release -p silero-ref -- export $M assets/models/silero_vad_v5_16k.bin`

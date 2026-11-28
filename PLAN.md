@@ -437,3 +437,23 @@ Wunsch: In Sprechpausen sind auf der Sprachspur Wind und Hintergrundgeräusche z
   `crates/ducker-cli`.
 - Offen für Phase 2: Batch, JSON-Export, Intro-/Outro-Blenden, `ducker check`.
 - Tests: 111.
+
+## 21. Phase 2: Blenden, Prüfung, Batch (2026-11-28)
+
+- **2.1** war schon mit §17 erledigt (Normalisierung an den Sprachstellen + True-Peak-Limiter).
+- **2.2 Blenden:** `pipeline::apply_fades` – Raised Cosine auf der Amplitude, in die Musik-Automation
+  eingerechnet (`automation.csv` zeigt sie). `fade_in` Standard 0; `fade_out` Standard 3 s, aber nur,
+  wenn die Musik im Ergebnis abgeschnitten wird (z. B. `--tail`). CLI: `--fade-in`, `--fade-out`.
+- **Stems:** `speech.wav` (mit Gate) und `music_ducked.wav` liegen jetzt auf Mix-Pegel (Finish-Gain
+  eingerechnet, vor dem Limiter) und werden immer als 32 Bit Float geschrieben. Summe = Mix vor Limiter.
+- **2.3 Prüfung:** `ducker_core::qa::check` + `ducker check <ordner>` (Exit-Code 2 = nicht bestanden);
+  `process` hängt den Prüfbericht an `report.txt` an. Kriterien: Lautheit an Sprachstellen ±0,5 LU,
+  True Peak ≤ Ceiling, keine übersteuerten Samples, Abstand Sprache/Musik je Segment ≥ Ziel − 1,5 LU,
+  Musik bei jedem Sprachbeginn schon abgesenkt; Info: Pegel der Sprachspur in Pausen.
+  Segmente < 0,8 s gehen nicht in die Abstandsprüfung ein: Ihre Lautheit hängt an der Wahl der
+  400-ms-Blöcke (Beispiel 001: ein 224-ms-Wort ergab je nach Fenster 8,8 oder 12 LU).
+- **2.4 Batch:** `ducker batch --music m.wav -o ordner a.wav b.wav …` oder `--list liste.csv`
+  (`sprache;musik[;offset[;segmente]]`, Pfade relativ zur Liste). Parallel mit `std::thread::scope`
+  statt rayon (keine neue Abhängigkeit), Standard min(Kerne, 4), `--jobs N`. Übersicht in `batch.csv`.
+- Echtmaterial: alle drei Aufnahmen im Batch (Fade-in 2 s, Nachlauf 6 s) in 2,5 s, alle bestanden.
+- Tests: 116.

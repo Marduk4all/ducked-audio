@@ -72,6 +72,10 @@ pub struct Settings {
     pub finish: FinishOptions,
     /// Normalisierung an den Sprachstellen messen (sonst über den ganzen Mix).
     pub normalize_on_speech: bool,
+    /// Einblenden der Musik am Anfang (s); 0 = aus.
+    pub fade_in: f64,
+    /// Ausblenden der Musik am Ende (s), nur wenn die Musik dort abgeschnitten wird; 0 = aus.
+    pub fade_out: f64,
 }
 
 /// Voreinstellungen für typische Einsätze.
@@ -160,6 +164,8 @@ impl Default for Settings {
             gate: Some(GateParams::default()),
             finish: FinishOptions::default(),
             normalize_on_speech: true,
+            fade_in: 0.0,
+            fade_out: 3.0,
         }
     }
 }
@@ -178,11 +184,14 @@ pub enum SegmentSource {
 pub struct Output {
     /// Fertiger Mix (normalisiert, limitiert).
     pub mix: AudioBuf,
-    /// Geduckte Musik (mit Grundpegel, ohne Normalisierung).
+    /// Sprachspur (mit Gate) auf dem Pegel des Mixes, vor dem Limiter.
+    pub speech: AudioBuf,
+    /// Geduckte Musik (Grundpegel, Ducking, Blenden) auf dem Pegel des Mixes, vor dem Limiter.
+    /// `speech + music_ducked` ergibt den Mix vor dem Limiter.
     pub music_ducked: AudioBuf,
     /// Sprachsegmente auf der Musik-Zeitachse.
     pub segments: Vec<Segment>,
-    /// Gain-Verlauf der Musik (ohne Grundpegel).
+    /// Gain-Verlauf der Musik: Ducking und Blenden (ohne Grundpegel und Normalisierung).
     pub music_gain: GainAutomation,
     /// Gain-Verlauf der Sprachspur (Gate), falls aktiv.
     pub speech_gain: Option<GainAutomation>,
@@ -197,6 +206,25 @@ pub struct Output {
     pub finish: FinishReport,
     /// Silero-Analyse (nur bei automatischen Segmenten).
     pub detection: Option<Detection>,
+}
+
+/// Blendet die Automation am Anfang ein und am Ende aus (Raised Cosine auf der Amplitude).
+pub fn apply_fades(a: &mut GainAutomation, fade_in: f64, fade_out: f64) {
+    let rate = a.control_rate as f64;
+    let n = a.gain_db.len();
+    let curve = |x: f64| {
+        let lin = 0.5 - 0.5 * (std::f64::consts::PI * x.clamp(0.0, 1.0)).cos();
+        (20.0 * lin.max(1e-6).log10()) as f32 // höchstens −120 dB
+    };
+    let k_in = ((fade_in.max(0.0) * rate).round() as usize).min(n);
+    for (i, g) in a.gain_db[..k_in].iter_mut().enumerate() {
+        *g += curve(i as f64 / k_in as f64);
+    }
+    let k_out = ((fade_out.max(0.0) * rate).round() as usize).min(n);
+    for j in 0..k_out {
+        // j = 0 ist die letzte Stützstelle (Stille)
+        a.gain_db[n - 1 - j] += curve(j as f64 / k_out as f64);
+    }
 }
 
 /// Führt den gesamten Ablauf aus.
@@ -250,6 +278,14 @@ pub fn run(
             Vec::new(),
         ),
     };
+    let mut music_gain = music_gain;
+    // Musik endet im Ergebnis vorzeitig (z. B. Nachlauf nach Sprachende)
+    let music_cut = music.duration() > duration + 1e-3;
+    apply_fades(
+        &mut music_gain,
+        s.fade_in,
+        if music_cut { s.fade_out } else { 0.0 },
+    );
     let music_ducked = apply_gain(&al.music, &music_gain);
     let m = mix(&al.speech, &music_ducked);
     let (mix, finish) = finish_on(
@@ -257,9 +293,15 @@ pub fn run(
         &s.finish,
         s.normalize_on_speech.then_some(segs.as_slice()),
     );
+    let g = db_to_lin(finish.gain_db) as f32;
+    let scale = |mut b: AudioBuf| {
+        b.channels.iter_mut().flatten().for_each(|v| *v *= g);
+        b
+    };
     Ok(Output {
         mix,
-        music_ducked,
+        speech: scale(al.speech),
+        music_ducked: scale(music_ducked),
         segments: segs,
         music_gain,
         speech_gain,
@@ -362,6 +404,45 @@ mod tests {
         assert!(out.segments.is_empty());
         assert!(out.music_gain.gain_db.iter().all(|v| *v == 0.0));
         assert!(out.detection.is_some());
+    }
+
+    #[test]
+    fn fades() {
+        let mut a = GainAutomation::unity(10.0);
+        apply_fades(&mut a, 1.0, 2.0);
+        assert!(a.gain_db[0] <= -119.0);
+        assert!((a.gain_db_at(0.5) + 6.02).abs() < 0.05); // halbe Amplitude
+        assert_eq!(a.gain_db_at(1.5), 0.0);
+        assert_eq!(a.gain_db_at(7.9), 0.0);
+        assert!((a.gain_db_at(9.0) + 6.02).abs() < 0.05);
+        assert!(*a.gain_db.last().unwrap() <= -119.0);
+        // monoton im Ausblenden
+        assert!(a.gain_db[8000..].windows(2).all(|w| w[1] <= w[0]));
+    }
+
+    #[test]
+    fn fade_out_only_when_music_is_cut() {
+        let (sp, mu) = tracks(); // Musik 20 s, Sprache 12 s
+        let given = || SegmentSource::Given(vec![Segment::new(4.0, 8.0)]);
+        let s = Settings {
+            gate: None,
+            ..Default::default()
+        };
+        let full = run(&sp, &mu, given(), &s).unwrap();
+        assert_eq!(*full.music_gain.gain_db.last().unwrap(), 0.0);
+        let cut = run(
+            &sp,
+            &mu,
+            given(),
+            &Settings {
+                length: LengthMode::Speech { tail: 3.0 },
+                ..s
+            },
+        )
+        .unwrap();
+        assert!((cut.mix.duration() - 15.0).abs() < 1e-3);
+        assert!(*cut.music_gain.gain_db.last().unwrap() <= -119.0);
+        assert!(cut.music_gain.gain_db_at(13.5) < -3.0);
     }
 
     #[test]

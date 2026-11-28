@@ -9,10 +9,12 @@ use std::process::ExitCode;
 use ducker_core::AudioBuf;
 use ducker_core::align::LengthMode;
 use ducker_core::analysis::vad::{VadParams, detect};
+use ducker_core::automation::envelope::GainAutomation;
 use ducker_core::automation::gate::GateParams;
 use ducker_core::automation::segments;
 use ducker_core::automation::target::{LoudnessTarget, levels_to_csv};
 use ducker_core::pipeline::{self, Depth, Output, PauseStyle, Preset, SegmentSource, Settings};
+use ducker_core::qa::{self, QaLimits};
 use ducker_core::wav::{self, SampleFormat, WriteOptions};
 
 type Res<T> = Result<T, String>;
@@ -23,6 +25,9 @@ ducker – Musik unter Sprache ducken (VoiceOver Ducker)
 AUFRUF
   ducker process <sprache.wav> <musik.wav> -o <ordner> [optionen]
   ducker analyze <sprache.wav> [-o <ordner>] [vad-optionen]
+  ducker batch --music <musik.wav> -o <ordner> <sprache1.wav> … [optionen]
+  ducker batch --list <liste.csv> -o <ordner> [optionen]
+  ducker check <ergebnisordner> [--target LUFS|aus] [--gap LU|aus] [--ceiling DBTP]
   ducker presets
   ducker --help | --version
 
@@ -37,6 +42,8 @@ PROCESS – Optionen (überschreiben das Preset)
   --gate DB            Sprachspur in Sprechpausen absenken, z. B. 20 | aus
   --gate-release SEK   Schließzeit des Gates (Standard 1,2)
   --tail SEK           Ausgabe endet SEK nach Sprachende (Standard: volle Länge)
+  --fade-in SEK        Musik am Anfang einblenden (Standard 0)
+  --fade-out SEK       Musik am Ende ausblenden, wenn sie dort abgeschnitten wird (Standard 3)
   --target LUFS        Lautheitsziel des Mixes, z. B. -16 | aus
   --norm ART           sprache (an den Sprachstellen messen) | mix
   --format F           24 (Standard) | 16 (mit Dither) | f32
@@ -47,9 +54,20 @@ VAD-Optionen (process und analyze)
   --vad-release P      Segmentende unter P (Standard 0,35)
   --min-speech SEK     kürzere Segmente verwerfen (Standard 0,2)
 
+BATCH
+  Alle process-Optionen gelten für jeden Auftrag (außer --segments). Ausgabe je Auftrag in
+  <ordner>/<name der sprachdatei>/, Übersicht in batch.csv.
+  --list DATEI         Zeilen sprache;musik[;offset[;segmente]], Pfade relativ zur Liste
+  --jobs N             parallele Aufträge (Standard: Kerne, höchstens 4)
+
+CHECK
+  Prüft einen Ergebnisordner: Lautheit, True Peak, Übersteuerung, Abstand Sprache/Musik,
+  Musik vor Sprachbeginn abgesenkt, Pegel in Sprechpausen. Exit-Code 2 = nicht bestanden.
+
 AUSGABE (process)
-  mix.wav, music_ducked.wav, segments.csv, segments_audacity.txt, automation.csv,
-  speech_gate.csv, levels.csv, report.txt
+  mix.wav, speech.wav + music_ducked.wav (Stems auf Mix-Pegel, 32 Bit Float),
+  segments.csv, segments_audacity.txt, automation.csv, speech_gate.csv, levels.csv,
+  report.txt (mit Prüfbericht)
 AUSGABE (analyze)
   segments.csv, segments_audacity.txt, vad.csv
 
@@ -57,7 +75,9 @@ Zahlen dürfen ein Dezimalkomma haben. Zeiten in Sekunden.
 ";
 
 const VAD_OPTS: [&str; 3] = ["vad-threshold", "vad-release", "min-speech"];
-const PROCESS_OPTS: [&str; 14] = [
+const PROCESS_OPTS: [&str; 16] = [
+    "fade-in",
+    "fade-out",
     "out",
     "preset",
     "segments",
@@ -87,6 +107,12 @@ fn main() -> ExitCode {
         }
         Some("process") => process(&a[1..]),
         Some("analyze") => analyze(&a[1..]),
+        Some("batch") => batch(&a[1..]),
+        Some("check") => match check(&a[1..]) {
+            Ok(true) => Ok(()),
+            Ok(false) => return ExitCode::from(2),
+            Err(e) => Err(e),
+        },
         Some("presets") => {
             for p in Preset::ALL {
                 println!("{:<10} {}", p.name(), p.description());
@@ -94,7 +120,7 @@ fn main() -> ExitCode {
             Ok(())
         }
         Some(other) => Err(format!(
-            "unbekannter Befehl {other:?} – process, analyze, presets oder --help"
+            "unbekannter Befehl {other:?} – process, batch, analyze, check, presets oder --help"
         )),
     };
     match r {
@@ -171,6 +197,12 @@ fn settings(p: &args::Parsed) -> Res<Settings> {
             None => return Err("--gate-release ohne aktives Gate".into()),
         }
     }
+    if let Some(x) = p.num("fade-in")? {
+        s.fade_in = x.max(0.0);
+    }
+    if let Some(x) = p.num("fade-out")? {
+        s.fade_out = x.max(0.0);
+    }
     if let Some(t) = p.num("tail")? {
         s.length = LengthMode::Speech { tail: t.max(0.0) };
     }
@@ -201,10 +233,11 @@ fn write_options(p: &args::Parsed) -> Res<WriteOptions> {
     })
 }
 
-fn read_wav(path: &str) -> Res<AudioBuf> {
+fn read_wav(path: impl AsRef<Path>) -> Res<AudioBuf> {
+    let path = path.as_ref();
     wav::read(path)
         .map(|(b, _)| b)
-        .map_err(|e| format!("{path}: {e}"))
+        .map_err(|e| format!("{}: {e}", path.display()))
 }
 
 fn write_text(dir: &Path, name: &str, text: &str) -> Res<()> {
@@ -227,6 +260,96 @@ fn lufs(v: Option<f64>) -> String {
     v.map_or("–".into(), |l| format!("{l:.1} LUFS"))
 }
 
+/// Ein Auftrag: Sprache + Musik (+ Offset, Segmente) → Ausgabeordner.
+#[derive(Clone, Debug, PartialEq)]
+struct Job {
+    speech: PathBuf,
+    music: PathBuf,
+    offset: Option<f64>,
+    segments: Option<PathBuf>,
+    out: PathBuf,
+}
+
+fn qa_limits(s: &Settings) -> QaLimits {
+    QaLimits {
+        target_lufs: s.finish.target_lufs.filter(|_| s.normalize_on_speech),
+        ceiling_dbtp: s.finish.limiter.map_or(0.0, |l| l.ceiling_dbtp),
+        gap_lu: match s.depth {
+            Depth::Target(t) => Some(t.gap_lu),
+            Depth::Fixed(_) => None,
+        },
+        ..Default::default()
+    }
+}
+
+/// Führt einen Auftrag aus, schreibt alle Dateien und gibt Bericht + QA-Ergebnis zurück.
+fn run_job(job: &Job, base: &Settings, wopt: WriteOptions, debug: bool) -> Res<(String, bool)> {
+    let mut s = *base;
+    if let Some(o) = job.offset {
+        s.offset = o;
+    }
+    std::fs::create_dir_all(&job.out).map_err(|e| format!("{}: {e}", job.out.display()))?;
+    let out = job.out.as_path();
+    let speech = read_wav(&job.speech)?;
+    let music = read_wav(&job.music)?;
+    let source = match &job.segments {
+        None => SegmentSource::Auto,
+        Some(f) => {
+            SegmentSource::Given(segments::read(f).map_err(|e| format!("{}: {e}", f.display()))?)
+        }
+    };
+    let r = pipeline::run(&speech, &music, source, &s).map_err(|e| e.to_string())?;
+
+    let w = |name: &str, b: &AudioBuf, o: WriteOptions| -> Res<usize> {
+        wav::write(out.join(name), b, o)
+            .map(|r| r.clipped)
+            .map_err(|e| format!("{name}: {e}"))
+    };
+    let clipped = w("mix.wav", &r.mix, wopt)?;
+    // Stems vor dem Limiter können über 0 dBFS liegen → immer 32 Bit Float.
+    let stem = WriteOptions {
+        format: SampleFormat::Float32,
+        dither: false,
+        ..wopt
+    };
+    w("speech.wav", &r.speech, stem)?;
+    w("music_ducked.wav", &r.music_ducked, stem)?;
+    write_text(out, "segments.csv", &segments::to_csv(&r.segments))?;
+    write_text(
+        out,
+        "segments_audacity.txt",
+        &segments::to_audacity(&r.segments),
+    )?;
+    write_text(out, "automation.csv", &r.music_gain.to_csv(0.01))?;
+    if let Some(g) = &r.speech_gain {
+        write_text(out, "speech_gate.csv", &g.to_csv(0.01))?;
+    }
+    if !r.levels.is_empty() {
+        write_text(out, "levels.csv", &levels_to_csv(&r.levels))?;
+    }
+    if debug {
+        write_text(out, "analysis.csv", &analysis_csv(&r, s.offset))?;
+    }
+    let q = qa::check(
+        &r.mix,
+        Some(&r.speech),
+        Some(&r.music_ducked),
+        Some(&r.music_gain),
+        &r.segments,
+        &qa_limits(&s),
+    );
+    let mut rep = report(
+        &r,
+        &s,
+        &job.speech.display().to_string(),
+        &job.music.display().to_string(),
+        clipped,
+    );
+    let _ = write!(rep, "\nPrüfung:\n{}", q.to_text());
+    write_text(out, "report.txt", &rep)?;
+    Ok((rep, q.passed()))
+}
+
 fn process(a: &[String]) -> Res<()> {
     let opts: Vec<&str> = PROCESS_OPTS.iter().chain(&VAD_OPTS).copied().collect();
     let p = args::parse(a, &opts, &["debug"])?;
@@ -235,44 +358,255 @@ fn process(a: &[String]) -> Res<()> {
     };
     let s = settings(&p)?;
     let wopt = write_options(&p)?;
+    let job = Job {
+        speech: speech_path.into(),
+        music: music_path.into(),
+        offset: None,
+        segments: match p.get("segments") {
+            None | Some("auto") => None,
+            Some(f) => Some(f.into()),
+        },
+        out: out_dir(&p, true)?.unwrap_or_default(),
+    };
+    let (rep, _) = run_job(&job, &s, wopt, p.flag("debug"))?;
+    print!("{rep}");
+    println!("Ausgabe: {}", job.out.display());
+    Ok(())
+}
+
+/// Sprache, Musik, Offset, Segmentdatei.
+type ListEntry = (PathBuf, PathBuf, Option<f64>, Option<PathBuf>);
+
+/// Auftragsliste: `sprache;musik[;offset[;segmente]]` (auch Komma/Tab), Pfade relativ zur Liste.
+/// Leere Zeilen, `#`-Kommentare und eine Kopfzeile werden übersprungen.
+fn parse_list(text: &str, dir: &Path) -> Res<Vec<ListEntry>> {
+    let mut jobs = Vec::new();
+    for (n, line) in text.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let sep = [';', '\t', ',']
+            .into_iter()
+            .find(|c| line.contains(*c))
+            .unwrap_or(';');
+        let f: Vec<&str> = line.split(sep).map(str::trim).collect();
+        let first = f[0].to_lowercase();
+        if n == 0 && (first == "sprache" || first == "speech") {
+            continue;
+        }
+        if f.len() < 2 || f[0].is_empty() || f[1].is_empty() {
+            return Err(format!(
+                "Liste Zeile {}: erwartet sprache;musik[;offset[;segmente]]",
+                n + 1
+            ));
+        }
+        let path = |x: &str| {
+            let p = PathBuf::from(x);
+            if p.is_absolute() { p } else { dir.join(p) }
+        };
+        let offset = match f.get(2).filter(|x| !x.is_empty()) {
+            Some(v) => {
+                Some(args::number("offset", v).map_err(|e| format!("Liste Zeile {}: {e}", n + 1))?)
+            }
+            None => None,
+        };
+        let segs = f
+            .get(3)
+            .filter(|x| !x.is_empty() && **x != "auto")
+            .map(|x| path(x));
+        jobs.push((path(f[0]), path(f[1]), offset, segs));
+    }
+    Ok(jobs)
+}
+
+fn batch(a: &[String]) -> Res<()> {
+    let mut opts: Vec<&str> = PROCESS_OPTS.iter().chain(&VAD_OPTS).copied().collect();
+    opts.retain(|o| *o != "segments");
+    opts.extend(["music", "list", "jobs"]);
+    let p = args::parse(a, &opts, &["debug"])?;
+    let s = settings(&p)?;
+    let wopt = write_options(&p)?;
     let out = out_dir(&p, true)?.unwrap_or_default();
 
-    let speech = read_wav(speech_path)?;
-    let music = read_wav(music_path)?;
-    let source = match p.get("segments") {
-        None | Some("auto") => SegmentSource::Auto,
-        Some(f) => SegmentSource::Given(segments::read(f).map_err(|e| format!("{f}: {e}"))?),
-    };
-    let r = pipeline::run(&speech, &music, source, &s).map_err(|e| e.to_string())?;
+    let mut raw: Vec<ListEntry> = Vec::new();
+    if let Some(list) = p.get("list") {
+        let text = std::fs::read_to_string(list).map_err(|e| format!("{list}: {e}"))?;
+        let dir = Path::new(list).parent().unwrap_or(Path::new("."));
+        raw.extend(parse_list(&text, dir)?);
+    }
+    if !p.positional.is_empty() {
+        let music = p
+            .get("music")
+            .ok_or("Sprachdateien angegeben, aber --music fehlt")?;
+        raw.extend(
+            p.positional
+                .iter()
+                .map(|sp| (sp.into(), music.into(), None, None)),
+        );
+    }
+    if raw.is_empty() {
+        return Err("keine Aufträge: ducker batch --music musik.wav -o ordner sprache1.wav … oder --list liste.csv".into());
+    }
+    // Ausgabeordner je Auftrag nach dem Namen der Sprachdatei (eindeutig gemacht)
+    let mut jobs: Vec<Job> = Vec::new();
+    for (speech, music, offset, segments) in raw {
+        let stem = speech
+            .file_stem()
+            .map_or("auftrag".into(), |x| x.to_string_lossy().into_owned());
+        let mut name = stem.clone();
+        let mut k = 2;
+        while jobs.iter().any(|j| j.out == out.join(&name)) {
+            name = format!("{stem}_{k}");
+            k += 1;
+        }
+        jobs.push(Job {
+            speech,
+            music,
+            offset,
+            segments,
+            out: out.join(name),
+        });
+    }
+    let threads = match p.num("jobs")? {
+        Some(n) if n >= 1.0 => n as usize,
+        Some(_) => return Err("--jobs muss mindestens 1 sein".into()),
+        // Jeder Auftrag hält beide Spuren im Speicher → höchstens 4 parallel.
+        None => std::thread::available_parallelism()
+            .map_or(1, |n| n.get())
+            .min(4),
+    }
+    .min(jobs.len());
+    println!("{} Aufträge, {threads} parallel", jobs.len());
 
-    let w = |name: &str, b: &AudioBuf| -> Res<usize> {
-        wav::write(out.join(name), b, wopt)
-            .map(|r| r.clipped)
-            .map_err(|e| format!("{name}: {e}"))
-    };
-    let clipped = w("mix.wav", &r.mix)?;
-    w("music_ducked.wav", &r.music_ducked)?;
-    write_text(&out, "segments.csv", &segments::to_csv(&r.segments))?;
-    write_text(
-        &out,
-        "segments_audacity.txt",
-        &segments::to_audacity(&r.segments),
-    )?;
-    write_text(&out, "automation.csv", &r.music_gain.to_csv(0.01))?;
-    if let Some(g) = &r.speech_gain {
-        write_text(&out, "speech_gate.csv", &g.to_csv(0.01))?;
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let results: Vec<std::sync::Mutex<Option<Res<bool>>>> =
+        jobs.iter().map(|_| std::sync::Mutex::new(None)).collect();
+    let debug = p.flag("debug");
+    std::thread::scope(|sc| {
+        for _ in 0..threads {
+            sc.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(job) = jobs.get(i) else { break };
+                    let r = run_job(job, &s, wopt, debug).map(|(_, ok)| ok);
+                    match &r {
+                        Ok(ok) => println!(
+                            "{} {}",
+                            if *ok { "OK  " } else { "PRÜF" },
+                            job.out.display()
+                        ),
+                        Err(e) => println!("FEHL {}: {e}", job.speech.display()),
+                    }
+                    if let Ok(mut slot) = results[i].lock() {
+                        *slot = Some(r);
+                    }
+                }
+            });
+        }
+    });
+    let mut summary = String::from("auftrag;sprache;musik;ergebnis\n");
+    let (mut ok, mut warn, mut err) = (0, 0, 0);
+    for (job, r) in jobs.iter().zip(&results) {
+        let state = match r.lock().ok().and_then(|mut g| g.take()) {
+            Some(Ok(true)) => {
+                ok += 1;
+                "bestanden".to_string()
+            }
+            Some(Ok(false)) => {
+                warn += 1;
+                "Prüfung nicht bestanden (siehe report.txt)".to_string()
+            }
+            Some(Err(e)) => {
+                err += 1;
+                format!("Fehler: {e}")
+            }
+            None => {
+                err += 1;
+                "nicht ausgeführt".to_string()
+            }
+        };
+        let _ = writeln!(
+            summary,
+            "{};{};{};{state}",
+            job.out
+                .file_name()
+                .map_or(String::new(), |x| x.to_string_lossy().into_owned()),
+            job.speech.display(),
+            job.music.display()
+        );
     }
-    if !r.levels.is_empty() {
-        write_text(&out, "levels.csv", &levels_to_csv(&r.levels))?;
+    write_text(&out, "batch.csv", &summary)?;
+    println!(
+        "Fertig: {ok} bestanden, {warn} mit Prüfhinweis, {err} Fehler → {}",
+        out.join("batch.csv").display()
+    );
+    if err > 0 {
+        return Err(format!("{err} Aufträge fehlgeschlagen"));
     }
-    if p.flag("debug") {
-        write_text(&out, "analysis.csv", &analysis_csv(&r, s.offset))?;
-    }
-    let rep = report(&r, &s, speech_path, music_path, clipped);
-    write_text(&out, "report.txt", &rep)?;
-    print!("{rep}");
-    println!("Ausgabe: {}", out.display());
     Ok(())
+}
+
+/// Liest automation.csv (`time_s,gain_db`, 10-ms-Raster) zurück.
+fn read_automation(path: &Path) -> Res<GainAutomation> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut g = Vec::new();
+    for line in text.lines().skip(1) {
+        let v = line
+            .split(',')
+            .nth(1)
+            .and_then(|x| x.trim().parse::<f32>().ok())
+            .ok_or_else(|| format!("{}: Zeile {line:?}", path.display()))?;
+        g.push(v);
+    }
+    Ok(GainAutomation {
+        control_rate: 100,
+        gain_db: g,
+    })
+}
+
+fn check(a: &[String]) -> Res<bool> {
+    let p = args::parse(a, &["target", "gap", "ceiling"], &[])?;
+    let [dir] = p.positional.as_slice() else {
+        return Err("erwartet: ducker check <ergebnisordner>".into());
+    };
+    let dir = Path::new(dir);
+    let mix = read_wav(dir.join("mix.wav"))?;
+    let opt_wav = |n: &str| {
+        let f = dir.join(n);
+        f.exists().then(|| read_wav(&f)).transpose()
+    };
+    let speech = opt_wav("speech.wav")?;
+    let music = opt_wav("music_ducked.wav")?;
+    let auto_path = dir.join("automation.csv");
+    let auto = auto_path
+        .exists()
+        .then(|| read_automation(&auto_path))
+        .transpose()?;
+    let seg_path = dir.join("segments.csv");
+    let segs = segments::read(&seg_path).map_err(|e| format!("{}: {e}", seg_path.display()))?;
+    let d = QaLimits::default();
+    let lim = QaLimits {
+        target_lufs: p.num_or_off("target")?.unwrap_or(d.target_lufs),
+        gap_lu: p.num_or_off("gap")?.unwrap_or(d.gap_lu),
+        ceiling_dbtp: p.num("ceiling")?.unwrap_or(d.ceiling_dbtp),
+        ..d
+    };
+    let q = qa::check(
+        &mix,
+        speech.as_ref(),
+        music.as_ref(),
+        auto.as_ref(),
+        &segs,
+        &lim,
+    );
+    print!(
+        "{}: {} Segmente\n{}",
+        dir.display(),
+        segs.len(),
+        q.to_text()
+    );
+    Ok(q.passed())
 }
 
 fn report(r: &Output, s: &Settings, speech: &str, music: &str, clipped: usize) -> String {
@@ -481,6 +815,29 @@ mod tests {
         assert_eq!(s.depth, Depth::Fixed(12.0));
         let g = s.gate.unwrap();
         assert_eq!((g.depth_db, g.close), (15.0, 2.0));
+    }
+
+    #[test]
+    fn job_list() {
+        let text = "sprache;musik;offset;segmente\n# Kommentar\n\na.wav;m.wav\n/x/b.wav;m2.wav;2,5;b.txt\nc.wav,m.wav,,auto\n";
+        let j = parse_list(text, Path::new("/liste")).unwrap();
+        assert_eq!(j.len(), 3);
+        assert_eq!(
+            j[0],
+            ("/liste/a.wav".into(), "/liste/m.wav".into(), None, None)
+        );
+        assert_eq!(
+            j[1],
+            (
+                "/x/b.wav".into(),
+                "/liste/m2.wav".into(),
+                Some(2.5),
+                Some("/liste/b.txt".into())
+            )
+        );
+        assert_eq!(j[2].3, None);
+        assert!(parse_list("nur_eins.wav\n", Path::new(".")).is_err());
+        assert!(parse_list("a.wav;m.wav;x\n", Path::new(".")).is_err());
     }
 
     #[test]

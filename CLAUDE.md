@@ -15,7 +15,7 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - `crates/ducker-core` – gesamte DSP-Logik, keine CLI-/GUI-Abhängigkeiten.
   Module: `audio` (AudioBuf), `wav` (RIFF/RF64/BW64 lesen, schreiben mit Dither, RF64 > 4 GB),
   `resample` (rubato), `align` (Rate, Kanäle, Offset, Länge), `analysis::silero` (VAD-Netz),
-  `automation::segments` (Segmente, Import Audacity/CSV, Überbrückung), `automation::envelope`
+  `automation::segments` (Segmente, Import Audacity/CSV, Überbrückung), `automation::gate` (Sprach-Gate in Sprechpausen), `automation::envelope`
   (GainAutomation, 1 ms Raster, Raised Cosine, Slew-Limit nur nach unten, `PauseMode`), `render` (Gain anwenden, Mix),
   `automation::target` (Lautheitsziel: Tiefe je Segment aus LU-Abstand), `analysis::loudness` (eigene BS.1770-Messung: Integrated, Momentary, Short-Term, bereichs-/sprachgegatet, True Peak),
   `dsp` (True-Peak-Limiter + Oversampler aus Leveled Audio), `finish` (Normalisierung + Limiter).
@@ -43,7 +43,7 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - Lint: `cargo clippy --workspace --all-targets --all-features -- -D warnings` · Format: `cargo fmt --all`
 - Lizenzen: `cargo deny check` und `scripts/licenses.sh`
 - VAD-Spike: `cargo run -p ducker-core --release --example vad_spike --features testsignals -- [sprache.wav]`
-- Ducken (bis CLI fertig): `cargo run -p ducker-core --release --example duck -- <sprache.wav> <musik.wav> <segmente.txt|auto> <ordner> [offset=3 absenkung=lu12 musik=-6 pausen=zweistufig nachlauf=5 ziel=-16 norm=sprache]`
+- Ducken (bis CLI fertig): `cargo run -p ducker-core --release --example duck -- <sprache.wav> <musik.wav> <segmente.txt|auto> <ordner> [offset=3 absenkung=lu12 musik=-6 pausen=zweistufig nachlauf=5 ziel=-16 norm=sprache gate=aus]`
 - Lautheit gegen ebur128 prüfen: `cargo run --release -p loudness-ref -- [datei.wav …]`
 - Silero-Werkzeug (`M=assets/models/silero_vad.onnx`):
   `cargo run --release -p silero-ref -- export $M assets/models/silero_vad_v5_16k.bin`

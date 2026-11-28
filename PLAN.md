@@ -383,3 +383,15 @@ Wunsch: Musik generell leiser, damit die Sprache nach Normalisierung nicht zu le
   `leveler.rs`), Übernahme möglich.
 - `duck`-Beispiel auf benannte Optionen umgestellt (`offset=… musik=… norm=…`).
 - Tests: 92.
+
+## 18. Sprach-Gate (2026-11-28)
+
+Wunsch: In Sprechpausen sind auf der Sprachspur Wind und Hintergrundgeräusche zu hören.
+- `automation::gate::speech_gate`: Breitband-Absenkung der Sprachspur außerhalb der Segmente
+  (gespiegelte Ducking-Hüllkurve). Öffnet 150 ms vor dem Segment (50 ms Blende), hält 250 ms,
+  schließt über 400 ms; Pausen < 0,6 s bleiben offen. Tiefe einstellbar (`GateParams`), 0 = aus.
+- `duck`-Beispiel: `gate=12` (Default `aus`).
+- Echtmaterial: Hörbeispiele mit 0/6/12/20 dB. Ganzer Mix 2–3 LU leiser (die Pausen waren laut);
+  der Limiter greift nur noch bis 2,4 dB statt 4,7 dB – die stärksten Spitzen lagen also in den Pausen.
+- Risiko: Leise Sprache, die Silero nicht erkennt, wird mit abgesenkt → Tiefe moderat wählen.
+- Tests: 96.

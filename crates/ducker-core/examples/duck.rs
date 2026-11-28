@@ -9,6 +9,8 @@
 //! - `musik=-6`         Musik-Grundpegel: ungeduckte Musik 6 LU unter der Sprache
 //!   (Default `aus`; wird nur leiser, nie lauter)
 //! - `pausen=zweistufig` `zweistufig` (Default) | `langsam` | `voll`
+//! - `gate=12`         Sprachspur zwischen den Segmenten um 12 dB absenken (Wind, Rauschen;
+//!   Default `aus`)
 //! - `nachlauf=5`       Ausgabe endet 5 s nach Sprachende (Default: volle Musiklänge)
 //! - `ziel=-16`         Lautheit des fertigen Mixes in LUFS (Default −16), `ziel=aus` = nicht normalisieren
 //! - `norm=sprache`     Ziel an den Sprachstellen messen (Default) | `mix` = über den ganzen Mix
@@ -28,6 +30,7 @@ use ducker_core::align::{AlignOptions, LengthMode, align};
 use ducker_core::analysis::loudness::Loudness;
 use ducker_core::analysis::silero::{FRAME, SAMPLE_RATE, SileroVad};
 use ducker_core::automation::envelope::{EnvelopeParams, GainAutomation};
+use ducker_core::automation::gate::{GateParams, speech_gate};
 use ducker_core::automation::segments::{self, Segment};
 use ducker_core::automation::target::{
     LoudnessTarget, duck_segments, levels_to_csv, music_bed_gain_db, speech_lufs,
@@ -65,8 +68,9 @@ fn auto_segments(speech: &AudioBuf) -> Result<Vec<Segment>> {
     Ok(segments::drop_short(segs, 0.2))
 }
 
-const KEYS: [&str; 7] = [
+const KEYS: [&str; 8] = [
     "offset",
+    "gate",
     "absenkung",
     "musik",
     "pausen",
@@ -116,6 +120,10 @@ fn main() -> Result<()> {
         "langsam" => EnvelopeParams::slow_release(),
         "voll" => EnvelopeParams::default(),
         other => bail!("pausen={other} – erlaubt: zweistufig, langsam, voll"),
+    };
+    let gate_db = match get("gate", "aus").as_str() {
+        "aus" => None,
+        v => Some(num("gate", v)? as f32),
     };
     let tail = opt
         .get("nachlauf")
@@ -182,6 +190,17 @@ fn main() -> Result<()> {
             sp.unwrap_or(f64::NAN),
             mu.unwrap_or(f64::NAN)
         );
+    }
+
+    // Sprachspur zwischen den Segmenten absenken
+    if let Some(depth) = gate_db {
+        let g = speech_gate(
+            &on_music,
+            al.speech.duration(),
+            &GateParams::with_depth(depth),
+        );
+        al.speech = apply_gain(&al.speech, &g);
+        println!("Sprach-Gate: zwischen den Segmenten −{depth:.0} dB");
     }
 
     let auto = if let Some(gap_lu) = gap {

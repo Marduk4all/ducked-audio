@@ -10,13 +10,15 @@ use std::time::{Duration, Instant};
 use crate::export::{self, Existing, FileOutcome, FileStatus};
 use crate::i18n::Lang;
 use crate::playback::{Player, Source};
+use crate::presets;
 use crate::preview::{self, Preview, WavCache};
 use crate::theme::{self, section};
 use ducker_core::align::LengthMode;
-use ducker_core::automation::envelope::PauseMode;
+use ducker_core::automation::envelope::{EnvelopeParams, PauseMode};
 use ducker_core::automation::gate::GateParams;
 use ducker_core::automation::target::LoudnessTarget;
 use ducker_core::pipeline::{Depth, PauseStyle, Preset, Settings};
+use ducker_core::preset::PresetFile;
 use ducker_core::wav::{SampleFormat, WriteOptions};
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, vec2};
 
@@ -75,6 +77,8 @@ pub struct App {
     pub speech: Vec<PathBuf>,
     pub music: Option<PathBuf>,
     pub preset: Preset,
+    /// Geladenes bzw. gespeichertes eigenes Preset (Name, Datei); `None` = eingebautes.
+    pub own: Option<(String, PathBuf)>,
     pub settings: Settings,
     base: Settings,
     pause_style: PauseStyle,
@@ -104,6 +108,20 @@ fn default_jobs() -> usize {
         .map(|n| n.get())
         .unwrap_or(1)
         .min(4)
+}
+
+/// Pausen-Stil, der zu einer (evtl. geladenen) Hüllkurve passt.
+fn pause_style_of(env: &EnvelopeParams) -> PauseStyle {
+    let all = [PauseStyle::TwoStage, PauseStyle::Slow, PauseStyle::Full];
+    all.into_iter()
+        .find(|p| p.envelope() == *env)
+        .unwrap_or(match env.pause {
+            PauseMode::TwoStage { .. } => PauseStyle::TwoStage,
+            PauseMode::Full if env.release >= PauseStyle::Slow.envelope().release => {
+                PauseStyle::Slow
+            }
+            PauseMode::Full => PauseStyle::Full,
+        })
 }
 
 fn default_pause_style(p: Preset) -> PauseStyle {
@@ -156,6 +174,7 @@ impl App {
             speech: Vec::new(),
             music: None,
             preset,
+            own: None,
             settings,
             base: settings,
             pause_style: default_pause_style(preset),
@@ -203,6 +222,65 @@ impl App {
         self.changed();
     }
 
+    /// Lädt ein eigenes Preset (der Sprach-Offset bleibt).
+    pub fn load_preset(&mut self, path: &Path) {
+        match presets::load(path) {
+            Ok(p) => {
+                self.apply_preset_file(p, path.to_path_buf());
+                self.message = Some((
+                    false,
+                    format!(
+                        "{}: {}",
+                        self.lang.t("Preset geladen", "Preset loaded"),
+                        path.display()
+                    ),
+                ));
+            }
+            Err(e) => self.message = Some((true, e)),
+        }
+    }
+
+    /// Speichert die aktuellen Einstellungen als eigenes Preset (Name = Dateiname).
+    pub fn save_preset(&mut self, path: &Path) {
+        let p = PresetFile {
+            name: String::new(),
+            settings: self.settings,
+            format: Some(self.format),
+        };
+        match presets::save(path, p) {
+            Ok(p) => {
+                self.base = self.settings;
+                self.base_pause_style = self.pause_style;
+                self.own = Some((p.name, path.to_path_buf()));
+                self.message = Some((
+                    false,
+                    format!(
+                        "{}: {}",
+                        self.lang.t("Preset gespeichert", "Preset saved"),
+                        path.display()
+                    ),
+                ));
+            }
+            Err(e) => self.message = Some((true, e)),
+        }
+    }
+
+    fn apply_preset_file(&mut self, p: PresetFile, path: PathBuf) {
+        let offset = self.settings.offset;
+        self.settings = Settings {
+            offset,
+            ..p.settings
+        };
+        self.base = self.settings;
+        self.pause_style = pause_style_of(&self.settings.envelope);
+        self.base_pause_style = self.pause_style;
+        if let Some(f) = p.format {
+            self.format = f;
+        }
+        self.own = Some((p.name, path));
+        self.changed();
+    }
+
     pub fn set_music(&mut self, p: PathBuf) {
         self.music = Some(p);
         self.changed();
@@ -214,7 +292,10 @@ impl App {
     }
 
     fn label(&self) -> String {
-        self.preset.name().to_string()
+        match &self.own {
+            Some((name, _)) => presets::folder_label(name),
+            None => self.preset.name().to_string(),
+        }
     }
 
     fn write_options(&self) -> WriteOptions {
@@ -458,24 +539,89 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             let name = ui.label("Preset");
             let mut chosen = None;
+            let mut chosen_own: Option<PathBuf> = None;
+            let current = match &self.own {
+                Some((n, _)) => n.clone(),
+                None => self.preset.name().to_string(),
+            };
             egui::ComboBox::from_id_salt("preset")
-                .selected_text(self.preset.name())
+                .selected_text(current)
                 .width(180.0)
                 .show_ui(ui, |ui| {
                     for p in Preset::ALL {
                         if ui
-                            .selectable_label(self.preset == p, p.name())
+                            .selectable_label(self.own.is_none() && self.preset == p, p.name())
                             .on_hover_text(preset_text(l, p))
                             .clicked()
                         {
                             chosen = Some(p);
                         }
                     }
+                    let own = presets::user_dir().map(|d| presets::list(&d)).unwrap_or_default();
+                    if !own.is_empty() {
+                        ui.separator();
+                        ui.label(egui::RichText::new(l.t("Eigene", "Custom")).small().weak());
+                        for (n, path) in own {
+                            let sel = self.own.as_ref().is_some_and(|(_, p)| *p == path);
+                            if ui
+                                .selectable_label(sel, &n)
+                                .on_hover_text(path.display().to_string())
+                                .clicked()
+                            {
+                                chosen_own = Some(path);
+                            }
+                        }
+                    }
                 })
                 .response
                 .labelled_by(name.id);
+            if let Some(path) = chosen_own {
+                self.load_preset(&path);
+            }
+            if ui
+                .button(l.t("Laden…", "Load…"))
+                .on_hover_text(l.t(
+                    "Eigenes Preset aus einer Datei laden (.toml)",
+                    "Load a custom preset from a file (.toml)",
+                ))
+                .clicked()
+            {
+                let mut d = rfd::FileDialog::new().add_filter("Preset", &["toml"]);
+                if let Some(dir) = presets::user_dir().filter(|d| d.is_dir()) {
+                    d = d.set_directory(dir);
+                }
+                if let Some(path) = d.pick_file() {
+                    self.load_preset(&path);
+                }
+            }
+            if ui
+                .button(l.t("Speichern…", "Save…"))
+                .on_hover_text(l.t(
+                    "Aktuelle Einstellungen als eigenes Preset speichern; im Preset-Ordner gespeicherte erscheinen in der Auswahl",
+                    "Save the current settings as a custom preset; presets in the preset folder appear in the list",
+                ))
+                .clicked()
+            {
+                let mut d = rfd::FileDialog::new()
+                    .add_filter("Preset", &["toml"])
+                    .set_file_name(format!("{}.toml", self.label()));
+                if let Some(dir) = presets::user_dir()
+                    && std::fs::create_dir_all(&dir).is_ok()
+                {
+                    d = d.set_directory(dir);
+                }
+                if let Some(path) = d.save_file() {
+                    let path = if path.extension().is_none() {
+                        path.with_extension("toml")
+                    } else {
+                        path
+                    };
+                    self.save_preset(&path);
+                }
+            }
             if let Some(p) = chosen {
                 let offset = self.settings.offset;
+                self.own = None;
                 self.preset = p;
                 self.settings = Settings {
                     offset,
@@ -489,8 +635,8 @@ impl App {
             if ui
                 .button(l.t("Zurücksetzen", "Reset"))
                 .on_hover_text(l.t(
-                    "Alle Werte auf das gewählte Preset zurücksetzen",
-                    "Reset all values to the selected preset",
+                    "Alle Werte auf das gewählte bzw. geladene Preset zurücksetzen",
+                    "Reset all values to the selected or loaded preset",
                 ))
                 .clicked()
             {
@@ -503,7 +649,14 @@ impl App {
                 self.changed();
             }
         });
-        let mut text = preset_text(l, self.preset).to_string();
+        let mut text = match &self.own {
+            Some((_, path)) => format!(
+                "{} · {}",
+                l.t("Eigenes Preset", "Custom preset"),
+                path.display()
+            ),
+            None => preset_text(l, self.preset).to_string(),
+        };
         let modified = Settings {
             offset: self.base.offset,
             ..self.settings
@@ -2241,6 +2394,41 @@ mod tests {
         assert_eq!(clamp_view((-5.0, 5.0), 60.0), (0.0, 10.0));
         // kürzer als MIN_SPAN: ganze Datei
         assert_eq!(clamp_view((0.2, 0.4), 1.5), (0.0, 1.5));
+    }
+
+    #[test]
+    fn custom_preset_save_and_load() {
+        let dir = std::env::temp_dir().join(format!("ducker-app-preset-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("Sprecher B.toml");
+        let mut a = App::with_lang(Lang::De);
+        a.settings.offset = 2.0;
+        a.settings.gate.as_mut().unwrap().depth_db = 12.0;
+        a.settings.envelope = PauseStyle::Slow.envelope();
+        a.pause_style = PauseStyle::Slow;
+        a.format = SampleFormat::Float32;
+        a.save_preset(&path);
+        assert_eq!(a.label(), "Sprecher-B");
+        assert!(matches!(a.message, Some((false, _))));
+
+        let mut b = App::with_lang(Lang::De);
+        b.settings.offset = 5.0;
+        b.load_preset(&path);
+        assert_eq!(b.own.as_ref().map(|o| o.0.as_str()), Some("Sprecher B"));
+        assert_eq!(b.settings.gate.unwrap().depth_db, 12.0);
+        assert_eq!(b.settings.offset, 5.0, "Offset gehört zur Eingabe");
+        assert_eq!(b.pause_style, PauseStyle::Slow);
+        assert_eq!(b.format, SampleFormat::Float32);
+        assert_eq!(b.base, b.settings);
+
+        b.load_preset(&dir.join("fehlt.toml"));
+        assert!(matches!(b.message, Some((true, _))));
+        assert_eq!(
+            b.settings.gate.unwrap().depth_db,
+            12.0,
+            "Fehler ändert nichts"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

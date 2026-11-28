@@ -32,6 +32,7 @@ AUFRUF
 
 PROCESS – Optionen (überschreiben das Preset)
   --preset NAME        podcast (Standard) | video | radio | hoerbuch   → ducker presets
+  --preset-file DATEI  eigenes Preset (.toml, z. B. aus der Oberfläche gespeichert)
   --segments DATEI     Sprachsegmente als Audacity-Labels oder CSV (Standard: automatisch)
   --offset SEK         Start der Sprache relativ zum Musikbeginn (Standard 0)
   --gap LU             Lautheitsabstand Sprache über Musik (Standard 12)
@@ -74,7 +75,8 @@ Zahlen dürfen ein Dezimalkomma haben. Zeiten in Sekunden.
 ";
 
 const VAD_OPTS: [&str; 3] = ["vad-threshold", "vad-release", "min-speech"];
-const PROCESS_OPTS: [&str; 16] = [
+const PROCESS_OPTS: [&str; 17] = [
+    "preset-file",
     "fade-in",
     "fade-out",
     "out",
@@ -150,12 +152,14 @@ fn vad_params(p: &args::Parsed, base: VadParams) -> Res<VadParams> {
 
 /// Baut die Einstellungen aus Preset und Optionen.
 fn settings(p: &args::Parsed) -> Res<Settings> {
-    let preset = match p.get("preset") {
-        None => Preset::Podcast,
-        Some(n) => Preset::from_name(n)
-            .ok_or_else(|| format!("unbekanntes Preset {n:?} – siehe ducker presets"))?,
+    let mut s = match (p.get("preset"), preset_file(p)?) {
+        (Some(_), Some(_)) => return Err("--preset und --preset-file schließen sich aus".into()),
+        (_, Some(f)) => f.settings,
+        (None, None) => Preset::Podcast.settings(),
+        (Some(n), None) => Preset::from_name(n)
+            .ok_or_else(|| format!("unbekanntes Preset {n:?} – siehe ducker presets"))?
+            .settings(),
     };
-    let mut s = preset.settings();
     s.vad = vad_params(p, s.vad)?;
     if let Some(x) = p.num("offset")? {
         s.offset = x;
@@ -218,12 +222,31 @@ fn settings(p: &args::Parsed) -> Res<Settings> {
     Ok(s)
 }
 
+/// Eigenes Preset aus `--preset-file` (gleiches Format wie die Oberfläche).
+fn preset_file(p: &args::Parsed) -> Res<Option<ducker_core::preset::PresetFile>> {
+    let Some(path) = p.get("preset-file") else {
+        return Ok(None);
+    };
+    let path = Path::new(path);
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let stem = path
+        .file_stem()
+        .map_or("preset".into(), |s| s.to_string_lossy().into_owned());
+    ducker_core::preset::from_toml(&text, &stem)
+        .map(Some)
+        .map_err(|e| format!("{}: {e}", path.display()))
+}
+
 fn write_options(p: &args::Parsed) -> Res<WriteOptions> {
-    let format = match p.get("format").unwrap_or("24") {
-        "24" => SampleFormat::Int24,
-        "16" => SampleFormat::Int16,
-        "f32" | "32f" | "float" => SampleFormat::Float32,
-        o => return Err(format!("--format {o:?} – 24, 16 oder f32")),
+    let format = match p.get("format") {
+        Some("24") => SampleFormat::Int24,
+        Some("16") => SampleFormat::Int16,
+        Some("f32" | "32f" | "float") => SampleFormat::Float32,
+        Some(o) => return Err(format!("--format {o:?} – 24, 16 oder f32")),
+        // ohne --format: Format aus dem eigenen Preset, sonst 24 Bit
+        None => preset_file(p)?
+            .and_then(|f| f.format)
+            .unwrap_or(SampleFormat::Int24),
     };
     Ok(WriteOptions {
         format,
@@ -607,6 +630,23 @@ mod tests {
     }
 
     #[test]
+    fn preset_file_with_overrides() {
+        let dir = std::env::temp_dir().join(format!("ducker-cli-preset-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("eigen.toml");
+        std::fs::write(&f, "[gate]\ndepth_db = 12\n[output]\nformat = \"int16\"\n").unwrap();
+        let fs = f.to_str().unwrap();
+        let s = settings(&parsed(&["--preset-file", fs, "--gap", "15"])).unwrap();
+        assert_eq!(s.gate.unwrap().depth_db, 12.0);
+        assert!(matches!(s.depth, Depth::Target(t) if t.gap_lu == 15.0));
+        let w = write_options(&parsed(&["--preset-file", fs])).unwrap();
+        assert_eq!(w.format, SampleFormat::Int16);
+        let w = write_options(&parsed(&["--preset-file", fs, "--format", "24"])).unwrap();
+        assert_eq!(w.format, SampleFormat::Int24);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn job_list() {
         let text = "sprache;musik;offset;segmente\n# Kommentar\n\na.wav;m.wav\n/x/b.wav;m2.wav;2,5;b.txt\nc.wav,m.wav,,auto\n";
         let j = parse_list(text, Path::new("/liste")).unwrap();
@@ -638,6 +678,8 @@ mod tests {
             &["--gate", "aus", "--gate-release", "1"],
             &["--vad-threshold", "2"],
             &["--norm", "x"],
+            &["--preset", "radio", "--preset-file", "x.toml"],
+            &["--preset-file", "/gibt/es/nicht.toml"],
         ] {
             assert!(settings(&parsed(bad)).is_err(), "{bad:?}");
         }

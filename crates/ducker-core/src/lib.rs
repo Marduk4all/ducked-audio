@@ -7,6 +7,7 @@ pub mod automation;
 pub mod dsp;
 pub mod finish;
 pub mod pipeline;
+pub mod preset;
 pub mod qa;
 pub mod render;
 pub mod resample;

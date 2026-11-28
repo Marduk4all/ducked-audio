@@ -397,3 +397,7 @@ Wunsch: In Sprechpausen sind auf der Sprachspur Wind und Hintergrundgeräusche z
 - Tests: 96.
 - Hörtest: Je nach Situation klingt **20 dB** am besten → `GateParams::default()` = 20 dB.
   Bleibt einstellbar (später GUI-Regler); im `duck`-Beispiel weiterhin `gate=aus` als Default.
+- Hörtest: Gate darf nicht ruckartig arbeiten → weichere Standardzeiten: Öffnen 150 ms (fertig 150 ms
+  vor Sprachbeginn), Halten 400 ms, **Schließen 1,2 s** (Raised Cosine, max. ~26 dB/s bei 20 dB),
+  Pausen < 1 s bleiben offen. Schließzeit einstellbar (`duck`: `gate_release=…`).
+- Musik-Grundpegel: Hörtest → **−6 LU** ist Standard im `duck`-Beispiel (`musik=aus` schaltet ab).

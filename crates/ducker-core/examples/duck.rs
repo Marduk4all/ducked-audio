@@ -7,8 +7,9 @@
 //! - `offset=3.0`       Start der Sprache in Sekunden relativ zum Musikbeginn (Default 0)
 //! - `absenkung=lu12`   Lautheitsziel: Sprache 12 LU über der Musik (Default); `absenkung=12` = feste dB
 //! - `musik=-6`         Musik-Grundpegel: ungeduckte Musik 6 LU unter der Sprache
-//!   (Default `aus`; wird nur leiser, nie lauter)
+//!   (Default −6; `aus` = unverändert; wird nur leiser, nie lauter)
 //! - `pausen=zweistufig` `zweistufig` (Default) | `langsam` | `voll`
+//! - `gate_release=1.2` Schließzeit des Gates in Sekunden (Default 1,2)
 //! - `gate=20`         Sprachspur zwischen den Segmenten um 20 dB absenken (Wind, Rauschen;
 //!   Default `aus`)
 //! - `nachlauf=5`       Ausgabe endet 5 s nach Sprachende (Default: volle Musiklänge)
@@ -68,9 +69,10 @@ fn auto_segments(speech: &AudioBuf) -> Result<Vec<Segment>> {
     Ok(segments::drop_short(segs, 0.2))
 }
 
-const KEYS: [&str; 8] = [
+const KEYS: [&str; 9] = [
     "offset",
     "gate",
+    "gate_release",
     "absenkung",
     "musik",
     "pausen",
@@ -111,7 +113,7 @@ fn main() -> Result<()> {
     } else {
         0.0
     };
-    let music_level = match get("musik", "aus").as_str() {
+    let music_level = match get("musik", "-6").as_str() {
         "aus" => None,
         v => Some(num("musik", v)?),
     };
@@ -125,6 +127,7 @@ fn main() -> Result<()> {
         "aus" => None,
         v => Some(num("gate", v)? as f32),
     };
+    let gate_close = num("gate_release", &get("gate_release", "1.2"))?;
     let tail = opt
         .get("nachlauf")
         .map(|v| num("nachlauf", v))
@@ -197,7 +200,7 @@ fn main() -> Result<()> {
         let g = speech_gate(
             &on_music,
             al.speech.duration(),
-            &GateParams::with_depth(depth),
+            &GateParams::with_depth_and_close(depth, gate_close),
         );
         al.speech = apply_gain(&al.speech, &g);
         println!("Sprach-Gate: zwischen den Segmenten −{depth:.0} dB");

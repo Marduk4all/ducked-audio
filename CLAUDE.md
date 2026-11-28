@@ -43,7 +43,7 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - Lint: `cargo clippy --workspace --all-targets --all-features -- -D warnings` · Format: `cargo fmt --all`
 - Lizenzen: `cargo deny check` und `scripts/licenses.sh`
 - VAD-Spike: `cargo run -p ducker-core --release --example vad_spike --features testsignals -- [sprache.wav]`
-- Ducken (bis CLI fertig): `cargo run -p ducker-core --release --example duck -- <sprache.wav> <musik.wav> <segmente.txt|auto> <ordner> [offset=3 absenkung=lu12 musik=-6 pausen=zweistufig nachlauf=5 ziel=-16 norm=sprache gate=aus]`
+- Ducken (bis CLI fertig): `cargo run -p ducker-core --release --example duck -- <sprache.wav> <musik.wav> <segmente.txt|auto> <ordner> [offset=3 absenkung=lu12 musik=-6 pausen=zweistufig nachlauf=5 ziel=-16 norm=sprache gate=aus gate_release=1.2]`
 - Lautheit gegen ebur128 prüfen: `cargo run --release -p loudness-ref -- [datei.wav …]`
 - Silero-Werkzeug (`M=assets/models/silero_vad.onnx`):
   `cargo run --release -p silero-ref -- export $M assets/models/silero_vad_v5_16k.bin`

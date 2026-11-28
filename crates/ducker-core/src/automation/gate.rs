@@ -11,7 +11,8 @@
 //! ```
 //!
 //! Das Gate öffnet kurz *vor* dem Segment (Pre-Roll), damit Wortanfänge nie
-//! abgeschnitten werden, und schließt erst nach einer Haltezeit. Pausen kürzer
+//! abgeschnitten werden, und schließt erst nach einer Haltezeit langsam (Default
+//! 1,2 s Raised Cosine), damit Ausklang und Raum nicht ruckartig wegbrechen. Pausen kürzer
 //! als `bridge_gap` bleiben offen, damit es zwischen Wörtern nicht „pumpt“.
 
 use super::envelope::{EnvelopeParams, GainAutomation, PauseMode};
@@ -38,15 +39,24 @@ impl Default for GateParams {
         Self {
             depth_db: 20.0,
             preroll: 0.15,
-            open: 0.05,
-            hold: 0.25,
-            close: 0.4,
-            bridge_gap: 0.6,
+            open: 0.15,
+            hold: 0.4,
+            close: 1.2,
+            bridge_gap: 1.0,
         }
     }
 }
 
 impl GateParams {
+    /// Mit gegebener Tiefe und Schließzeit, sonst Standardzeiten.
+    pub fn with_depth_and_close(depth_db: f32, close: f64) -> Self {
+        Self {
+            depth_db,
+            close,
+            ..Self::default()
+        }
+    }
+
     /// Mit gegebener Tiefe, sonst Standardzeiten.
     pub fn with_depth(depth_db: f32) -> Self {
         Self {
@@ -96,20 +106,24 @@ mod tests {
         assert_eq!(a.gain_db_at(0.5), -15.0);
         assert_eq!(a.gain_db_at(6.0), -15.0);
         assert_eq!(a.gain_db_at(11.0), -15.0);
-        for t in [1.86, 2.0, 3.0, 4.0, 4.25, 7.9, 8.5, 9.2] {
+        for t in [1.86, 2.0, 3.0, 4.0, 4.4, 7.9, 8.5, 9.4] {
             assert_eq!(a.gain_db_at(t), 0.0, "t={t}");
         }
         // Übergänge liegen dazwischen
-        let mid = a.gain_db_at(4.45);
+        let mid = a.gain_db_at(5.0);
         assert!(mid < -1.0 && mid > -14.0, "{mid}");
         assert!(a.gain_db.iter().all(|v| (-15.0..=0.0).contains(v)));
+        // Schließen ist weich: höchstens ~25 dB/s bei 15 dB über 1,2 s
+        let (down, up) = a.max_rates();
+        assert!(down < 25.0, "Schließen {down:.0} dB/s");
+        assert!(up > 50.0, "Öffnen {up:.0} dB/s");
     }
 
     #[test]
     fn short_pauses_stay_open() {
-        let segs = [Segment::new(1.0, 2.0), Segment::new(2.4, 3.0)];
+        let segs = [Segment::new(1.0, 2.0), Segment::new(2.9, 3.4)];
         let a = speech_gate(&segs, 5.0, &GateParams::default());
-        for k in 0..=14 {
+        for k in 0..=24 {
             let t = 1.0 + k as f64 * 0.1;
             assert_eq!(a.gain_db_at(t), 0.0, "t={t}");
         }

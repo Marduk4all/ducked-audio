@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use crate::export::{self, Existing, FileOutcome, FileStatus};
 use crate::i18n::Lang;
+use crate::playback::{Player, Source};
 use crate::preview::{self, Preview, WavCache};
 use crate::theme::{self, section};
 use ducker_core::align::LengthMode;
@@ -53,6 +54,9 @@ pub struct App {
     preview: Option<(Key, Result<Preview, String>)>,
     preview_job: Option<(Key, JoinHandle<Result<Preview, String>>)>,
     last_change: Instant,
+    // Abhören
+    player: Player,
+    play_error: Option<String>,
     // Export
     running: Option<(export::Running, Instant)>,
     finished: Option<Finished>,
@@ -129,6 +133,8 @@ impl App {
             preview: None,
             preview_job: None,
             last_change: Instant::now(),
+            player: Player::default(),
+            play_error: None,
             running: None,
             finished: None,
             confirm: None,
@@ -202,6 +208,8 @@ impl App {
             let r = h
                 .join()
                 .unwrap_or_else(|_| Err("Vorschau abgestürzt".into()));
+            self.player
+                .set_clip(r.as_ref().ok().and_then(|p| p.audio.clone()));
             self.preview = Some((k, r));
         }
         let Some(key) = self.key() else {
@@ -1067,16 +1075,15 @@ impl App {
     fn ui_preview(&mut self, ui: &mut egui::Ui) {
         let l = self.lang;
         ui.horizontal_wrapped(|ui| {
-            let name = ui.label(l.t("Ausschnitt", "View"));
+            ui.label(l.t("Ausschnitt", "View"));
             ui.selectable_value(
                 &mut self.zoom_speech,
                 true,
                 l.t("Sprachbereich", "Speech region"),
-            )
-            .labelled_by(name.id);
-            ui.selectable_value(&mut self.zoom_speech, false, l.t("Gesamt", "Whole"))
-                .labelled_by(name.id);
+            );
+            ui.selectable_value(&mut self.zoom_speech, false, l.t("Gesamt", "Whole"));
         });
+        self.ui_listen(ui);
         if self.speech.len() > 1 {
             ui.horizontal(|ui| {
                 let name = ui.label(l.t("Datei", "File"));
@@ -1093,6 +1100,8 @@ impl App {
                     .labelled_by(name.id);
                 if sel != self.selected {
                     self.selected = sel;
+                    self.player.stop();
+                    self.player.seek(0.0);
                     self.last_change = Instant::now() - PREVIEW_DELAY;
                 }
             });
@@ -1105,7 +1114,10 @@ impl App {
                 } else {
                     (0.0, p.duration)
                 };
-                draw_preview(ui, l, p, range, busy);
+                let playhead = self.player.has_clip().then(|| self.player.position());
+                if let Some(t) = draw_preview(ui, l, p, range, busy, playhead) {
+                    self.player.seek(t);
+                }
                 ui.horizontal_wrapped(|ui| {
                     let f = |v: Option<f64>| v.map_or("–".into(), |x| l.num(x, 1));
                     ui.label(format!(
@@ -1132,6 +1144,106 @@ impl App {
                 });
             }
         }
+    }
+
+    /// Abhören: Start/Stopp, Quelle (geduckt / ohne Ducking / nur Musik), Position.
+    fn ui_listen(&mut self, ui: &mut egui::Ui) {
+        let l = self.lang;
+        let range = self.view_range();
+        let ready = self.player.has_clip() && range.is_some();
+        let playing = self.player.is_playing();
+        ui.horizontal_wrapped(|ui| {
+            let text = if playing {
+                l.t("■ Stopp", "■ Stop")
+            } else {
+                l.t("▶ Abhören", "▶ Listen")
+            };
+            let b = ui
+                .add_enabled(ready, egui::Button::new(text).min_size(vec2(96.0, 0.0)))
+                .on_hover_text(l.t(
+                    "Leertaste: Start/Stopp · in die Grafik klicken: Position setzen",
+                    "Space: start/stop · click the graph to set the position",
+                ));
+            if b.clicked() {
+                self.toggle_play(range);
+            }
+            ui.label(l.t("Quelle", "Source"));
+            let mut src = self.player.source();
+            for (v, de, en, tip_de, tip_en) in [
+                (
+                    Source::Mix,
+                    "Ergebnis",
+                    "Result",
+                    "fertiger Mix: geduckt, normalisiert, limitiert",
+                    "final mix: ducked, normalised, limited",
+                ),
+                (
+                    Source::Unducked,
+                    "Ohne Ducking",
+                    "Without ducking",
+                    "Sprache und Musik ohne Absenkung (gleicher Pegel, ohne Limiter) – zum Vergleich",
+                    "speech and music without ducking (same level, no limiter) – for comparison",
+                ),
+                (
+                    Source::Music,
+                    "Nur Musik",
+                    "Music only",
+                    "nur die geduckte Musik",
+                    "only the ducked music",
+                ),
+            ] {
+                ui.selectable_value(&mut src, v, l.t(de, en))
+                    .on_hover_text(l.t(tip_de, tip_en));
+            }
+            if src != self.player.source() {
+                self.player.set_source(src);
+            }
+            if let Some(Some((_, Ok(p)))) = ready.then_some(&self.preview) {
+                let t = self.player.position();
+                ui.label(
+                    egui::RichText::new(format!(
+                        "{},{} / {}",
+                        clock(t),
+                        (t.fract() * 10.0).floor() as u32,
+                        clock(p.duration)
+                    ))
+                    .monospace(),
+                );
+            }
+        });
+        if let Some(e) = &self.play_error {
+            ui.colored_label(
+                theme::ERROR,
+                format!(
+                    "{}: {e}",
+                    l.t("Abhören nicht möglich", "Playback unavailable")
+                ),
+            );
+        }
+    }
+
+    /// Sichtbarer Zeitausschnitt der Vorschau.
+    fn view_range(&self) -> Option<(f64, f64)> {
+        match &self.preview {
+            Some((_, Ok(p))) if self.zoom_speech => Some(p.speech_range()),
+            Some((_, Ok(p))) => Some((0.0, p.duration)),
+            _ => None,
+        }
+    }
+
+    /// Start/Stopp; außerhalb des sichtbaren Ausschnitts beginnt die Wiedergabe an dessen Anfang.
+    fn toggle_play(&mut self, range: Option<(f64, f64)>) {
+        if self.player.is_playing() {
+            self.player.stop();
+            return;
+        }
+        if let Some((a, b)) = range {
+            let t = self.player.position();
+            if t < a || t >= b - 0.05 {
+                self.player.seek(a);
+            }
+        }
+        self.play_error = self.player.play().err();
     }
 
     /// Rückfrage, wenn Ergebnisordner schon existieren.
@@ -1623,11 +1735,19 @@ fn tag(painter: &egui::Painter, pos: Pos2, text: &str, font: &egui::FontId, colo
 
 /// Zeitachse mit Sprache (oben), Musik vorher/nachher (unten), Gain-Kurve (gold)
 /// und Sprachsegmenten (goldener Hintergrund), im Zeitbereich `range`.
-fn draw_preview(ui: &mut egui::Ui, l: Lang, p: &Preview, range: (f64, f64), busy: bool) {
+/// Gibt die angeklickte Zeit zurück (Abspielposition setzen).
+fn draw_preview(
+    ui: &mut egui::Ui,
+    l: Lang,
+    p: &Preview,
+    range: (f64, f64),
+    busy: bool,
+    playhead: Option<f64>,
+) -> Option<f64> {
     let (t0, t1) = (range.0, range.1.max(range.0 + 0.1));
     let w = ui.available_width().max(200.0);
     let h = 210.0;
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), egui::Sense::hover());
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), egui::Sense::click_and_drag());
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 6.0, Color32::WHITE);
     painter.rect_stroke(
@@ -1766,6 +1886,30 @@ fn draw_preview(ui: &mut egui::Ui, l: Lang, p: &Preview, range: (f64, f64), busy
             theme::ACCENT,
         );
     }
+    // Abspielposition
+    if let Some(t) = playhead.filter(|t| *t >= t0 && *t <= t1) {
+        let x = x_of(t);
+        painter.line_segment(
+            [
+                Pos2::new(x, inner.top() - 4.0),
+                Pos2::new(x, inner.bottom()),
+            ],
+            Stroke::new(2.0, theme::ACCENT),
+        );
+        painter.add(egui::Shape::convex_polygon(
+            vec![
+                Pos2::new(x - 5.0, inner.top() - 9.0),
+                Pos2::new(x + 5.0, inner.top() - 9.0),
+                Pos2::new(x, inner.top() - 3.0),
+            ],
+            theme::ACCENT,
+            Stroke::NONE,
+        ));
+    }
+    let clicked = resp
+        .interact_pointer_pos()
+        .filter(|_| resp.is_pointer_button_down_on() || resp.clicked())
+        .map(|pos| t_of(pos.x.clamp(inner.left(), inner.right())).clamp(0.0, p.duration));
     // Maus: Zeit und Gain
     if let Some(pos) = resp.hover_pos()
         && inner.x_range().contains(pos.x)
@@ -1780,7 +1924,7 @@ fn draw_preview(ui: &mut egui::Ui, l: Lang, p: &Preview, range: (f64, f64), busy
         let t = t_of(pos.x);
         let speech = p.segments.iter().any(|s| s.start <= t && t <= s.end);
         resp.on_hover_text(format!(
-            "{} · {} {} dB{}",
+            "{} · {} {} dB{}\n{}",
             clock(t) + &format!(",{}", ((t.fract() * 10.0).floor() as u32)),
             l.t("Musik", "music"),
             l.num(p.gain_db[p.col(t)] as f64, 1),
@@ -1788,9 +1932,11 @@ fn draw_preview(ui: &mut egui::Ui, l: Lang, p: &Preview, range: (f64, f64), busy
                 l.t(" · Sprache", " · speech")
             } else {
                 ""
-            }
+            },
+            l.t("Klicken: hier abhören", "Click: listen from here"),
         ));
     }
+    clicked
 }
 
 fn open_folder(dir: &Path) {
@@ -1809,6 +1955,16 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone();
         self.poll_export(&ctx);
         self.poll_preview(&ctx);
+        self.player.tick();
+        if self.player.is_playing() {
+            ctx.request_repaint_after(Duration::from_millis(30));
+        }
+        if ctx.input(|i| i.key_pressed(egui::Key::Space))
+            && !ctx.egui_wants_keyboard_input()
+            && self.player.has_clip()
+        {
+            self.toggle_play(self.view_range());
+        }
         let dropped: Vec<PathBuf> = ctx.input(|i| {
             i.raw
                 .dropped_files

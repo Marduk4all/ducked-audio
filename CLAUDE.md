@@ -24,6 +24,7 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - `ducker-core::pipeline` – gesamter Ablauf (`Settings`, `Preset`, `run`), gemeinsame Basis für CLI und GUI.
 - `crates/ducker-gui` – Oberfläche (Phase 4, eframe/egui 0.37 + rfd 0.18 wie Leveled Audio): `app` (Ansicht),
   `export` (Hintergrund-Export, Ordner `<Name>-ducked-<Preset>/` neben der Sprache), `preview` (Vorschau),
+  `playback` (Abhören: Ergebnis / ohne Ducking / nur Musik, Abspielmarke),
   `theme` (Farben/Abschnittsköpfe aus Leveled Audio – Design muss zur Leveled-Audio-GUI passen), `i18n` (EN/DE).
 - `crates/ducker-cli` ist zugleich Bibliothek (`ducker_cli::job::run_job`): CLI und GUI nutzen denselben Auftrag.
 - `tools/loudness-ref` – Entwicklerwerkzeug mit `ebur128`: prüft unsere Lautheitsmessung (nie ausgeliefert).
@@ -74,7 +75,10 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - `.github/workflows/ci.yml` prüft das alles auf echten Runnern. Lokal testbar: Intel-Mac per
   `cargo test -p ducker-core --target x86_64-apple-darwin` (läuft unter Rosetta).
 - GUI-Ausnahme (wie Leveled Audio): Linux-GUI ist glibc und braucht die Desktop-Bibliotheken (GTK3, X11/Wayland, GL);
-  macOS/Windows ohne Zusatzinstallation. Kein Abhören (keine Audio-Bibliothek). Die Kommandozeile bleibt statisch.
+  macOS/Windows ohne Zusatzinstallation. Die Kommandozeile bleibt statisch.
+- Abhören (GUI, `ducker-gui::playback`): eigene Audioausgabe ohne Crate – macOS AudioUnit (AudioToolbox),
+  Windows WASAPI per COM (ole32), Linux ALSA per `dlopen("libasound.so.2")` (fehlt sie: Fehlermeldung, kein Startabbruch).
+  Gerätetest lokal: `cargo test -p ducker-gui --lib -- --ignored` (spielt 0,5 s leisen Ton).
 
 ## Lizenzen
 - `cargo deny check` muss grün sein (nur permissive Lizenzen erlaubt, siehe `deny.toml`).

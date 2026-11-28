@@ -11,6 +11,8 @@ use ducker_core::automation::segments::Segment;
 use ducker_core::pipeline::{self, SegmentSource, Settings};
 use ducker_core::qa::{self, QaReport};
 
+use crate::playback::Clip;
+
 /// Zeitauflösung der Anzeige: eine Spalte je 20 ms (fein genug zum Hineinzoomen).
 pub const COLUMN_S: f64 = 0.02;
 
@@ -34,6 +36,8 @@ pub struct Preview {
     pub limiter_db: f64,
     pub music_bed_db: f64,
     pub qa: QaReport,
+    /// Audio zum Abhören (nur aus `compute`).
+    pub audio: Option<Arc<Clip>>,
 }
 
 fn peaks(b: &AudioBuf, cols: usize) -> Vec<f32> {
@@ -86,6 +90,7 @@ pub fn summarize(r: &pipeline::Output, s: &Settings) -> Preview {
         limiter_db: r.finish.limiter_max_reduction_db,
         music_bed_db: r.music_bed_db,
         qa: q,
+        audio: None,
     }
 }
 
@@ -134,7 +139,14 @@ pub fn compute(
     let sp = cache.get(speech)?;
     let mu = cache.get(music)?;
     let r = pipeline::run(&sp, &mu, SegmentSource::Auto, s).map_err(|e| e.to_string())?;
-    Ok(summarize(&r, s))
+    let mut p = summarize(&r, s);
+    p.audio = Some(Arc::new(Clip::new(
+        r.mix,
+        r.speech,
+        r.music_ducked,
+        &r.music_gain,
+    )));
+    Ok(p)
 }
 
 #[cfg(test)]

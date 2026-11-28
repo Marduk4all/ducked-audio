@@ -63,6 +63,9 @@ fn preview_export_and_result() {
     wait(&mut h, |a| a.preview_ready());
     h.run_steps(2);
     assert!(h.query_by_label("Vorschau").is_some());
+    // Abhören bereit (ohne zu spielen: CI-Rechner haben kein Ausgabegerät)
+    assert!(h.query_by_label("▶ Abhören").is_some());
+    assert!(h.query_by_label("Ohne Ducking").is_some());
 
     h.get_by_label("▶ Exportieren").click();
     h.run_steps(2);

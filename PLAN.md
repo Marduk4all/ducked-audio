@@ -207,7 +207,7 @@ Jeder Meilenstein endet mit grünen Tests und einem Commit.
 
 ### Phase 4 – GUI (hoch)
 - 4.1 Laden, Wellenform beider Spuren (Min/Max-Pyramide), Segmente und Gain-Kurve als Overlay (nur anzeigen).
-- 4.2 Wiedergabe mit cpal, Playhead, A/B (Original vs. geduckt), Solo Musik.
+- 4.2 Wiedergabe (eigene Ausgabe statt cpal, siehe §23), Playhead, A/B (Original vs. geduckt), Solo Musik.
 - 4.3 Parameter live ändern → Neuberechnung von Ziel + Hüllkurve aus gecachter Analyse.
 - 4.4 Segmente per Maus verschieben/löschen/hinzufügen, Export.
 
@@ -483,5 +483,21 @@ Wunsch: gleiche Ansätze und gleiches Aussehen wie Leveled Audio („aus einer H
   C-Laufzeit; Linux glibc mit Desktop-Bibliotheken (Ausnahme wie bei Leveled Audio). CI baut und prüft alle.
 - Lizenzen: zusätzlich BSL-1.0, OFL-1.1, Ubuntu-font-1.0, Unlicense, MIT-0 erlaubt (wie Leveled Audio);
   Schriftlizenzen in `licenses/`, `THIRD_PARTY_LICENSES.txt` aus dem GUI-Manifest.
-- Noch nicht: Presets speichern/laden (Leveled Audio hat TOML – hier ohne serde noch offen), Abhören,
+- Noch nicht: Presets speichern/laden (Leveled Audio hat TOML – hier ohne serde noch offen),
   manuelle Segmentdatei in der GUI (nur CLI), README/Anleitung mit Screenshots.
+
+## 23. Abhören in der Vorschau (2026-11-28)
+- Entscheidung: eigene Audioausgabe statt cpal (keine neue Abhängigkeit). Modul `ducker-gui::playback`:
+  - macOS: AudioUnit „Default Output“ (AudioToolbox), Render-Callback; Rate wandelt die AudioUnit um.
+  - Windows: WASAPI Shared Mode über rohe COM-Vtables (ole32), `AUTOCONVERTPCM`, 100-ms-Puffer, eigener Thread.
+  - Linux: ALSA „default“ (`snd_pcm_set_params`, Float, Plug-Resampling), `libasound.so.2` per `dlopen` –
+    Build und Start brauchen die Bibliothek nicht.
+  - Immer Stereo-`f32` in der Mix-Rate; Gerät nur während des Abspielens offen.
+- Quellen: **Ergebnis** (fertiger Mix), **Ohne Ducking** (Sprache + Musik mit herausgerechnetem Gain, gleiche
+  Verstärkung, ohne Limiter, auf ±1 begrenzt), **Nur Musik** (geduckt). Wechsel mit 5-ms-Überblendung,
+  Start/Stopp/Sprung mit 5-ms-Rampe (kein Knacken).
+- Bedienung: ▶ Abhören / ■ Stopp, Leertaste, Klick oder Ziehen in der Grafik setzt die Position, Abspielmarke.
+  Start außerhalb des sichtbaren Ausschnitts springt an dessen Anfang. Neue Einstellungen → neue Vorschau,
+  die Wiedergabe läuft an derselben Stelle mit dem neuen Ergebnis weiter (direkter Hörvergleich).
+- Tests: Zustandslogik ohne Gerät (Quellen, Rampen, Ende, Überblendung, Clip-Wechsel); Gerätetest `--ignored`
+  (lokal auf macOS bestanden). Windows/Linux-Ausgabe: in der CI übersetzt, am Gerät noch ungetestet.

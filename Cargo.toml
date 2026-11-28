@@ -13,7 +13,12 @@ default-members = ["crates/ducked-audio-core", "crates/ducked-audio-cli", "crate
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-license = "MIT"
+license = "MIT OR Apache-2.0"
+authors = ["The Ducked Audio authors"]
+repository = "https://github.com/Marduk4all/ducked-audio"
+homepage = "https://marduk4all.github.io/ducked-audio/"
+keywords = ["audio", "ducking", "voice-over", "podcast", "loudness"]
+categories = ["multimedia::audio", "command-line-utilities"]
 
 [workspace.dependencies]
 ducked-audio-core = { path = "crates/ducked-audio-core", version = "0.1.0" }

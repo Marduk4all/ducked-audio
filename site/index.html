@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ducked Audio – free automatic music ducking under voice-over, offline</title>
+  <meta name="description" content="Free, open-source app that automatically ducks background music under voice-over: neural speech detection, smooth fades, LUFS target. Offline for macOS, Windows, Linux.">
+  <meta name="keywords" content="auto ducking, audio ducking, music ducking, voice-over ducking, background music under voice, sidechain ducking alternative, podcast music bed, video voice-over, LUFS, EBU R128, Silero VAD, batch audio, open source">
+  <link rel="canonical" href="https://marduk4all.github.io/ducked-audio/">
+  <link rel="alternate" hreflang="en" href="https://marduk4all.github.io/ducked-audio/">
+  <link rel="alternate" hreflang="de" href="https://marduk4all.github.io/ducked-audio/de/">
+  <link rel="alternate" hreflang="x-default" href="https://marduk4all.github.io/ducked-audio/">
+  <link rel="icon" type="image/png" href="images/icon-256.png">
+  <link rel="apple-touch-icon" href="images/icon-256.png">
+  <meta name="theme-color" content="#4c3bcf">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ducked Audio">
+  <meta property="og:title" content="Ducked Audio – automatic music ducking under voice-over">
+  <meta property="og:description" content="Background music that makes room for the voice, automatically. Neural speech detection, natural fades, loudness target. Free, open source, offline. macOS, Windows, Linux.">
+  <meta property="og:url" content="https://marduk4all.github.io/ducked-audio/">
+  <meta property="og:image" content="https://marduk4all.github.io/ducked-audio/images/social-preview.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Ducked Audio: app icon, title, use cases and a screenshot of the desktop app with the ducking preview">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="stylesheet" href="style.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Ducked Audio",
+    "alternateName": "ducked-audio",
+    "description": "Automatic music ducking under voice-over: neural speech detection (Silero VAD), smooth broadband ducking, speech gate, loudness normalization (LUFS, EBU R128) and true-peak limiting. Batch processing, offline.",
+    "applicationCategory": "MultimediaApplication",
+    "applicationSubCategory": "Audio editing",
+    "operatingSystem": "macOS, Windows, Linux",
+    "softwareVersion": "0.1.0",
+    "license": "https://github.com/Marduk4all/ducked-audio#license",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "url": "https://marduk4all.github.io/ducked-audio/",
+    "downloadUrl": "https://github.com/Marduk4all/ducked-audio/releases/latest",
+    "codeRepository": "https://github.com/Marduk4all/ducked-audio",
+    "image": "https://marduk4all.github.io/ducked-audio/images/icon-256.png",
+    "screenshot": "https://marduk4all.github.io/ducked-audio/images/gui-preview-en.png",
+    "inLanguage": ["en", "de"],
+    "isRelatedTo": { "@type": "SoftwareApplication", "name": "Leveled Audio", "url": "https://marduk4all.github.io/leveled-audio/" },
+    "featureList": [
+      "Automatic music ducking under speech",
+      "Neural speech detection (Silero VAD) that ignores wind and clicks",
+      "Ducking depth from a loudness gap per sentence",
+      "Speech gate for wind and room noise in pauses",
+      "Loudness normalization to LUFS targets (EBU R128, ITU-R BS.1770)",
+      "True-peak limiter",
+      "Preview with listening and A/B comparison",
+      "Batch processing of WAV files",
+      "Desktop app and command line"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "What is audio ducking?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Ducking means lowering one sound, usually background music, while another sound, usually a voice, is playing, and bringing it back up in the pauses. It keeps speech intelligible without turning the music off." } },
+      { "@type": "Question", "name": "Does wind or a click trigger the ducking?",
+        "acceptedAnswer": { "@type": "Answer", "text": "No. Ducked Audio detects speech with a neural voice detector (Silero VAD) instead of reacting to level alone. Wind, handling noise, clicks and breathing are not speech, so they don't make the music jump." } },
+      { "@type": "Question", "name": "Which file formats are supported?",
+        "acceptedAnswer": { "@type": "Answer", "text": "WAV, RF64 and BW64 in and out (16-bit, 24-bit, 32-bit float). Other formats such as MP3 or video files can be converted with ffmpeg first." } },
+      { "@type": "Question", "name": "Is Ducked Audio free?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is open source (MIT or Apache-2.0), runs offline on your own computer and needs no account." } }
+    ]
+  }
+  </script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hero">
+  <div class="wrap">
+    <nav aria-label="Main">
+      <a class="brand" href="./"><img src="images/icon-256.png" alt="" width="72" height="72"> Ducked Audio</a>
+      <div class="links">
+        <a href="#use-cases">Use cases</a>
+        <a href="#features">Features</a>
+        <a href="#vs-editor">vs. auto-ducking</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/Marduk4all/ducked-audio">GitHub</a>
+        <a href="de/" hreflang="de" lang="de">Deutsch</a>
+      </div>
+    </nav>
+    <div class="hero-grid">
+      <div>
+        <h1>Music that makes room for the voice. Automatically.</h1>
+        <p class="lead">You have a voice recording and a music track. Ducked Audio finds every sentence, fades the music down just before it and brings it back in the pauses, then delivers a finished mix at your loudness target. A whole batch at a time, on your own computer, free.</p>
+        <p class="alt">Speech is detected by a neural voice detector, so wind and clicks don't trigger it.</p>
+        <ul class="chips" aria-label="Made for">
+          <li>Voice-over</li><li>Video</li><li>Podcasts</li><li>Audiobooks</li><li>Tutorials</li>
+        </ul>
+        <div class="cta">
+          <a class="button primary" href="https://github.com/Marduk4all/ducked-audio/releases/latest">Download for free</a>
+          <a class="button ghost" href="https://github.com/Marduk4all/ducked-audio">View on GitHub</a>
+        </div>
+        <p class="small">macOS (Apple Silicon &amp; Intel) · Windows (x64 &amp; ARM) · Linux · open source (MIT / Apache-2.0) · no account, no upload</p>
+      </div>
+      <div class="hero-shot">
+        <img src="images/gui-preview-en.png" width="1520" height="1800"
+             alt="The Ducked Audio desktop app: voice and music loaded, preset podcast, preview with the speech waveform, the music before and after ducking and the gold gain curve">
+      </div>
+    </div>
+  </div>
+  <svg class="hero-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 50 C 240 10 480 80 720 44 S 1200 10 1440 40 L1440 80 L0 80 Z"/></svg>
+</header>
+
+<main id="main" class="wrap">
+
+  <section class="beforeafter" aria-labelledby="h-ba">
+    <h2 id="h-ba">See the difference</h2>
+    <p class="intro">Schematic: a voice recording (top) over a music track (bottom), before and after Ducked Audio. The music goes down smoothly under each sentence and comes back in the gaps; wind in the voice pauses is lowered by the speech gate.</p>
+    <div class="ba-grid">
+      <figure class="ba before">
+        <figcaption><span class="tag">Before</span> Music at full level under the voice, wind in the pauses</figcaption>
+        <svg viewBox="0 0 720 120" role="img" aria-label="Before: voice with wind noise in the pauses above, music at a constant level below" preserveAspectRatio="none"><g fill="#0e8f84"><rect x="0" y="23.0" width="4" height="2.0" rx="2"/><rect x="6" y="23.0" width="4" height="2.0" rx="2"/><rect x="12" y="23.0" width="4" height="2.0" rx="2"/><rect x="18" y="23.0" width="4" height="2.0" rx="2"/><rect x="24" y="23.0" width="4" height="2.0" rx="2"/><rect x="30" y="23.0" width="4" height="2.0" rx="2"/><rect x="36" y="22.7" width="4" height="2.7" rx="2"/><rect x="42" y="23.0" width="4" height="2.0" rx="2"/><rect x="48" y="22.5" width="4" height="3.0" rx="2"/><rect x="54" y="23.0" width="4" height="2.0" rx="2"/><rect x="60" y="20.5" width="4" height="6.9" rx="2"/><rect x="66" y="19.7" width="4" height="8.5" rx="2"/><rect x="72" y="23.0" width="4" height="2.0" rx="2"/><rect x="78" y="22.7" width="4" height="2.7" rx="2"/><rect x="84" y="16.0" width="4" height="16.0" rx="2"/><rect x="90" y="7.5" width="4" height="33.1" rx="2"/><rect x="96" y="5.4" width="4" height="37.2" rx="2"/><rect x="102" y="12.4" width="4" height="23.2" rx="2"/><rect x="108" y="11.2" width="4" height="25.6" rx="2"/><rect x="114" y="8.2" width="4" height="31.6" rx="2"/><rect x="120" y="10.1" width="4" height="27.8" rx="2"/><rect x="126" y="15.8" width="4" height="16.3" rx="2"/><rect x="132" y="6.9" width="4" height="34.1" rx="2"/><rect x="138" y="6.5" width="4" height="35.0" rx="2"/><rect x="144" y="12.6" width="4" height="22.7" rx="2"/><rect x="150" y="10.9" width="4" height="26.1" rx="2"/><rect x="156" y="6.1" width="4" height="35.8" rx="2"/><rect x="162" y="9.3" width="4" height="29.5" rx="2"/><rect x="168" y="15.5" width="4" height="17.0" rx="2"/><rect x="174" y="6.7" width="4" height="34.5" rx="2"/><rect x="180" y="7.5" width="4" height="33.0" rx="2"/><rect x="186" y="12.3" width="4" height="23.4" rx="2"/><rect x="192" y="10.9" width="4" height="26.1" rx="2"/><rect x="198" y="3.9" width="4" height="40.2" rx="2"/><rect x="204" y="23.0" width="4" height="2.0" rx="2"/><rect x="210" y="20.3" width="4" height="7.4" rx="2"/><rect x="216" y="22.7" width="4" height="2.5" rx="2"/><rect x="222" y="23.0" width="4" height="2.0" rx="2"/><rect x="228" y="22.8" width="4" height="2.4" rx="2"/><rect x="234" y="22.9" width="4" height="2.1" rx="2"/><rect x="240" y="19.7" width="4" height="8.7" rx="2"/><rect x="246" y="22.9" width="4" height="2.2" rx="2"/><rect x="252" y="23.0" width="4" height="2.0" rx="2"/><rect x="258" y="17.6" width="4" height="12.8" rx="2"/><rect x="264" y="6.4" width="4" height="35.1" rx="2"/><rect x="270" y="12.5" width="4" height="23.0" rx="2"/><rect x="276" y="11.9" width="4" height="24.1" rx="2"/><rect x="282" y="4.7" width="4" height="38.5" rx="2"/><rect x="288" y="8.3" width="4" height="31.4" rx="2"/><rect x="294" y="14.8" width="4" height="18.5" rx="2"/><rect x="300" y="5.9" width="4" height="36.3" rx="2"/><rect x="306" y="7.4" width="4" height="33.1" rx="2"/><rect x="312" y="13.1" width="4" height="21.7" rx="2"/><rect x="318" y="10.1" width="4" height="27.9" rx="2"/><rect x="324" y="8.3" width="4" height="31.4" rx="2"/><rect x="330" y="9.1" width="4" height="29.8" rx="2"/><rect x="336" y="15.1" width="4" height="17.8" rx="2"/><rect x="342" y="9.0" width="4" height="30.1" rx="2"/><rect x="348" y="22.7" width="4" height="2.6" rx="2"/><rect x="354" y="23.0" width="4" height="2.0" rx="2"/><rect x="360" y="22.6" width="4" height="2.8" rx="2"/><rect x="366" y="23.0" width="4" height="2.0" rx="2"/><rect x="372" y="22.6" width="4" height="2.8" rx="2"/><rect x="378" y="17.8" width="4" height="12.3" rx="2"/><rect x="384" y="23.0" width="4" height="2.0" rx="2"/><rect x="390" y="22.6" width="4" height="2.8" rx="2"/><rect x="396" y="20.2" width="4" height="7.6" rx="2"/><rect x="402" y="23.0" width="4" height="2.0" rx="2"/><rect x="408" y="23.0" width="4" height="2.0" rx="2"/><rect x="414" y="23.0" width="4" height="2.0" rx="2"/><rect x="420" y="15.0" width="4" height="18.1" rx="2"/><rect x="426" y="7.4" width="4" height="33.2" rx="2"/><rect x="432" y="7.2" width="4" height="33.6" rx="2"/><rect x="438" y="13.4" width="4" height="21.3" rx="2"/><rect x="444" y="8.7" width="4" height="30.6" rx="2"/><rect x="450" y="4.7" width="4" height="38.5" rx="2"/><rect x="456" y="9.3" width="4" height="29.4" rx="2"/><rect x="462" y="14.2" width="4" height="19.5" rx="2"/><rect x="468" y="6.1" width="4" height="35.7" rx="2"/><rect x="474" y="8.8" width="4" height="30.4" rx="2"/><rect x="480" y="13.1" width="4" height="21.8" rx="2"/><rect x="486" y="9.1" width="4" height="29.8" rx="2"/><rect x="492" y="3.8" width="4" height="40.5" rx="2"/><rect x="498" y="8.5" width="4" height="31.0" rx="2"/><rect x="504" y="14.3" width="4" height="19.4" rx="2"/><rect x="510" y="7.4" width="4" height="33.3" rx="2"/><rect x="516" y="8.6" width="4" height="30.8" rx="2"/><rect x="522" y="13.6" width="4" height="20.8" rx="2"/><rect x="528" y="11.2" width="4" height="25.5" rx="2"/><rect x="534" y="8.0" width="4" height="32.0" rx="2"/><rect x="540" y="10.6" width="4" height="26.8" rx="2"/><rect x="546" y="14.4" width="4" height="19.2" rx="2"/><rect x="552" y="7.6" width="4" height="32.9" rx="2"/><rect x="558" y="8.9" width="4" height="30.2" rx="2"/><rect x="564" y="14.5" width="4" height="18.9" rx="2"/><rect x="570" y="10.8" width="4" height="26.3" rx="2"/><rect x="576" y="23.0" width="4" height="2.0" rx="2"/><rect x="582" y="22.6" width="4" height="2.8" rx="2"/><rect x="588" y="23.0" width="4" height="2.0" rx="2"/><rect x="594" y="23.0" width="4" height="2.0" rx="2"/><rect x="600" y="23.0" width="4" height="2.0" rx="2"/><rect x="606" y="17.4" width="4" height="13.2" rx="2"/><rect x="612" y="23.0" width="4" height="2.0" rx="2"/><rect x="618" y="23.0" width="4" height="2.0" rx="2"/><rect x="624" y="23.0" width="4" height="2.0" rx="2"/><rect x="630" y="20.2" width="4" height="7.7" rx="2"/><rect x="636" y="22.5" width="4" height="3.0" rx="2"/><rect x="642" y="23.0" width="4" height="2.0" rx="2"/><rect x="648" y="23.0" width="4" height="2.0" rx="2"/><rect x="654" y="22.5" width="4" height="3.0" rx="2"/><rect x="660" y="18.4" width="4" height="11.2" rx="2"/><rect x="666" y="23.0" width="4" height="2.0" rx="2"/><rect x="672" y="22.7" width="4" height="2.6" rx="2"/><rect x="678" y="22.7" width="4" height="2.6" rx="2"/><rect x="684" y="23.0" width="4" height="2.0" rx="2"/><rect x="690" y="17.4" width="4" height="13.1" rx="2"/><rect x="696" y="18.0" width="4" height="11.9" rx="2"/><rect x="702" y="18.3" width="4" height="11.5" rx="2"/><rect x="708" y="23.0" width="4" height="2.0" rx="2"/><rect x="714" y="23.0" width="4" height="2.0" rx="2"/></g><g fill="currentColor" opacity="0.55"><rect x="0" y="81.7" width="4" height="36.3" rx="2"/><rect x="6" y="77.0" width="4" height="41.0" rx="2"/><rect x="12" y="73.0" width="4" height="45.0" rx="2"/><rect x="18" y="68.3" width="4" height="49.7" rx="2"/><rect x="24" y="65.5" width="4" height="52.5" rx="2"/><rect x="30" y="68.5" width="4" height="49.5" rx="2"/><rect x="36" y="68.8" width="4" height="49.2" rx="2"/><rect x="42" y="73.1" width="4" height="44.9" rx="2"/><rect x="48" y="78.8" width="4" height="39.2" rx="2"/><rect x="54" y="79.2" width="4" height="38.8" rx="2"/><rect x="60" y="75.0" width="4" height="43.0" rx="2"/><rect x="66" y="71.6" width="4" height="46.4" rx="2"/><rect x="72" y="69.6" width="4" height="48.4" rx="2"/><rect x="78" y="69.2" width="4" height="48.8" rx="2"/><rect x="84" y="68.6" width="4" height="49.4" rx="2"/><rect x="90" y="71.0" width="4" height="47.0" rx="2"/><rect x="96" y="76.1" width="4" height="41.9" rx="2"/><rect x="102" y="81.6" width="4" height="36.4" rx="2"/><rect x="108" y="76.3" width="4" height="41.7" rx="2"/><rect x="114" y="71.2" width="4" height="46.8" rx="2"/><rect x="120" y="70.9" width="4" height="47.1" rx="2"/><rect x="126" y="66.9" width="4" height="51.1" rx="2"/><rect x="132" y="66.3" width="4" height="51.7" rx="2"/><rect x="138" y="69.5" width="4" height="48.5" rx="2"/><rect x="144" y="73.8" width="4" height="44.2" rx="2"/><rect x="150" y="79.3" width="4" height="38.7" rx="2"/><rect x="156" y="79.3" width="4" height="38.7" rx="2"/><rect x="162" y="73.4" width="4" height="44.6" rx="2"/><rect x="168" y="71.1" width="4" height="46.9" rx="2"/><rect x="174" y="66.7" width="4" height="51.3" rx="2"/><rect x="180" y="65.4" width="4" height="52.6" rx="2"/><rect x="186" y="69.7" width="4" height="48.3" rx="2"/><rect x="192" y="72.7" width="4" height="45.3" rx="2"/><rect x="198" y="76.0" width="4" height="42.0" rx="2"/><rect x="204" y="81.5" width="4" height="36.5" rx="2"/><rect x="210" y="77.1" width="4" height="40.9" rx="2"/><rect x="216" y="73.4" width="4" height="44.6" rx="2"/><rect x="222" y="70.6" width="4" height="47.4" rx="2"/><rect x="228" y="65.7" width="4" height="52.3" rx="2"/><rect x="234" y="66.8" width="4" height="51.2" rx="2"/><rect x="240" y="72.0" width="4" height="46.0" rx="2"/><rect x="246" y="73.7" width="4" height="44.3" rx="2"/><rect x="252" y="79.0" width="4" height="39.0" rx="2"/><rect x="258" y="78.7" width="4" height="39.3" rx="2"/><rect x="264" y="74.5" width="4" height="43.5" rx="2"/><rect x="270" y="70.2" width="4" height="47.8" rx="2"/><rect x="276" y="69.9" width="4" height="48.1" rx="2"/><rect x="282" y="70.2" width="4" height="47.8" rx="2"/><rect x="288" y="67.2" width="4" height="50.8" rx="2"/><rect x="294" y="72.0" width="4" height="46.0" rx="2"/><rect x="300" y="76.9" width="4" height="41.1" rx="2"/><rect x="306" y="81.4" width="4" height="36.6" rx="2"/><rect x="312" y="76.5" width="4" height="41.5" rx="2"/><rect x="318" y="70.8" width="4" height="47.2" rx="2"/><rect x="324" y="67.6" width="4" height="50.4" rx="2"/><rect x="330" y="69.1" width="4" height="48.9" rx="2"/><rect x="336" y="69.5" width="4" height="48.5" rx="2"/><rect x="342" y="71.5" width="4" height="46.5" rx="2"/><rect x="348" y="75.2" width="4" height="42.8" rx="2"/><rect x="354" y="79.4" width="4" height="38.6" rx="2"/><rect x="360" y="79.0" width="4" height="39.0" rx="2"/><rect x="366" y="74.2" width="4" height="43.8" rx="2"/><rect x="372" y="71.8" width="4" height="46.2" rx="2"/><rect x="378" y="66.2" width="4" height="51.8" rx="2"/><rect x="384" y="68.5" width="4" height="49.5" rx="2"/><rect x="390" y="69.5" width="4" height="48.5" rx="2"/><rect x="396" y="72.3" width="4" height="45.7" rx="2"/><rect x="402" y="76.3" width="4" height="41.7" rx="2"/><rect x="408" y="81.3" width="4" height="36.7" rx="2"/><rect x="414" y="75.5" width="4" height="42.5" rx="2"/><rect x="420" y="72.0" width="4" height="46.0" rx="2"/><rect x="426" y="68.8" width="4" height="49.2" rx="2"/><rect x="432" y="67.6" width="4" height="50.4" rx="2"/><rect x="438" y="70.6" width="4" height="47.4" rx="2"/><rect x="444" y="71.0" width="4" height="47.0" rx="2"/><rect x="450" y="75.5" width="4" height="42.5" rx="2"/><rect x="456" y="79.9" width="4" height="38.1" rx="2"/><rect x="462" y="78.4" width="4" height="39.6" rx="2"/><rect x="468" y="74.8" width="4" height="43.2" rx="2"/><rect x="474" y="70.4" width="4" height="47.6" rx="2"/><rect x="480" y="67.0" width="4" height="51.0" rx="2"/><rect x="486" y="67.5" width="4" height="50.5" rx="2"/><rect x="492" y="70.1" width="4" height="47.9" rx="2"/><rect x="498" y="72.5" width="4" height="45.5" rx="2"/><rect x="504" y="77.0" width="4" height="41.0" rx="2"/><rect x="510" y="81.2" width="4" height="36.8" rx="2"/><rect x="516" y="77.0" width="4" height="41.0" rx="2"/><rect x="522" y="71.7" width="4" height="46.3" rx="2"/><rect x="528" y="70.1" width="4" height="47.9" rx="2"/><rect x="534" y="68.8" width="4" height="49.2" rx="2"/><rect x="540" y="67.1" width="4" height="50.9" rx="2"/><rect x="546" y="70.8" width="4" height="47.2" rx="2"/><rect x="552" y="74.6" width="4" height="43.4" rx="2"/><rect x="558" y="79.4" width="4" height="38.6" rx="2"/><rect x="564" y="78.2" width="4" height="39.8" rx="2"/><rect x="570" y="74.0" width="4" height="44.0" rx="2"/><rect x="576" y="69.7" width="4" height="48.3" rx="2"/><rect x="582" y="68.0" width="4" height="50.0" rx="2"/><rect x="588" y="67.7" width="4" height="50.3" rx="2"/><rect x="594" y="68.6" width="4" height="49.4" rx="2"/><rect x="600" y="72.8" width="4" height="45.2" rx="2"/><rect x="606" y="77.1" width="4" height="40.9" rx="2"/><rect x="612" y="81.1" width="4" height="36.9" rx="2"/><rect x="618" y="75.2" width="4" height="42.8" rx="2"/><rect x="624" y="71.1" width="4" height="46.9" rx="2"/><rect x="630" y="67.2" width="4" height="50.8" rx="2"/><rect x="636" y="65.5" width="4" height="52.5" rx="2"/><rect x="642" y="69.5" width="4" height="48.5" rx="2"/><rect x="648" y="70.7" width="4" height="47.3" rx="2"/><rect x="654" y="73.8" width="4" height="44.2" rx="2"/><rect x="660" y="79.5" width="4" height="38.5" rx="2"/><rect x="666" y="78.9" width="4" height="39.1" rx="2"/><rect x="672" y="74.8" width="4" height="43.2" rx="2"/><rect x="678" y="70.4" width="4" height="47.6" rx="2"/><rect x="684" y="70.1" width="4" height="47.9" rx="2"/><rect x="690" y="69.1" width="4" height="48.9" rx="2"/><rect x="696" y="71.3" width="4" height="46.7" rx="2"/><rect x="702" y="72.2" width="4" height="45.8" rx="2"/><rect x="708" y="76.8" width="4" height="41.2" rx="2"/><rect x="714" y="80.9" width="4" height="37.1" rx="2"/></g></svg>
+      </figure>
+      <figure class="ba after">
+        <figcaption><span class="tag">After</span> Music ducked under every sentence, quiet pauses, −16 LUFS</figcaption>
+        <svg viewBox="0 0 720 120" role="img" aria-label="After: music lowered smoothly during each sentence (gold gain curve), wind in the voice pauses lowered by the speech gate" preserveAspectRatio="none"><defs><linearGradient id="duck-grad" x1="0" x2="1"><stop offset="0" stop-color="#4c3bcf"/><stop offset="1" stop-color="#6a5ce0"/></linearGradient></defs><g fill="#ffc857" opacity="0.18"><rect x="82" y="0" width="120" height="120"/><rect x="262" y="0" width="84" height="120"/><rect x="418" y="0" width="156" height="120"/></g><g fill="#0e8f84"><rect x="0" y="23.0" width="4" height="2.0" rx="2"/><rect x="6" y="23.0" width="4" height="2.0" rx="2"/><rect x="12" y="23.0" width="4" height="2.0" rx="2"/><rect x="18" y="23.0" width="4" height="2.0" rx="2"/><rect x="24" y="23.0" width="4" height="2.0" rx="2"/><rect x="30" y="23.0" width="4" height="2.0" rx="2"/><rect x="36" y="23.0" width="4" height="2.0" rx="2"/><rect x="42" y="23.0" width="4" height="2.0" rx="2"/><rect x="48" y="23.0" width="4" height="2.0" rx="2"/><rect x="54" y="23.0" width="4" height="2.0" rx="2"/><rect x="60" y="23.0" width="4" height="2.0" rx="2"/><rect x="66" y="23.0" width="4" height="2.0" rx="2"/><rect x="72" y="23.0" width="4" height="2.0" rx="2"/><rect x="78" y="23.0" width="4" height="2.0" rx="2"/><rect x="84" y="16.0" width="4" height="16.0" rx="2"/><rect x="90" y="7.5" width="4" height="33.1" rx="2"/><rect x="96" y="5.4" width="4" height="37.2" rx="2"/><rect x="102" y="12.4" width="4" height="23.2" rx="2"/><rect x="108" y="11.2" width="4" height="25.6" rx="2"/><rect x="114" y="8.2" width="4" height="31.6" rx="2"/><rect x="120" y="10.1" width="4" height="27.8" rx="2"/><rect x="126" y="15.8" width="4" height="16.3" rx="2"/><rect x="132" y="6.9" width="4" height="34.1" rx="2"/><rect x="138" y="6.5" width="4" height="35.0" rx="2"/><rect x="144" y="12.6" width="4" height="22.7" rx="2"/><rect x="150" y="10.9" width="4" height="26.1" rx="2"/><rect x="156" y="6.1" width="4" height="35.8" rx="2"/><rect x="162" y="9.3" width="4" height="29.5" rx="2"/><rect x="168" y="15.5" width="4" height="17.0" rx="2"/><rect x="174" y="6.7" width="4" height="34.5" rx="2"/><rect x="180" y="7.5" width="4" height="33.0" rx="2"/><rect x="186" y="12.3" width="4" height="23.4" rx="2"/><rect x="192" y="10.9" width="4" height="26.1" rx="2"/><rect x="198" y="3.9" width="4" height="40.2" rx="2"/><rect x="204" y="23.0" width="4" height="2.0" rx="2"/><rect x="210" y="23.0" width="4" height="2.0" rx="2"/><rect x="216" y="23.0" width="4" height="2.0" rx="2"/><rect x="222" y="23.0" width="4" height="2.0" rx="2"/><rect x="228" y="23.0" width="4" height="2.0" rx="2"/><rect x="234" y="23.0" width="4" height="2.0" rx="2"/><rect x="240" y="23.0" width="4" height="2.0" rx="2"/><rect x="246" y="23.0" width="4" height="2.0" rx="2"/><rect x="252" y="23.0" width="4" height="2.0" rx="2"/><rect x="258" y="23.0" width="4" height="2.0" rx="2"/><rect x="264" y="6.4" width="4" height="35.1" rx="2"/><rect x="270" y="12.5" width="4" height="23.0" rx="2"/><rect x="276" y="11.9" width="4" height="24.1" rx="2"/><rect x="282" y="4.7" width="4" height="38.5" rx="2"/><rect x="288" y="8.3" width="4" height="31.4" rx="2"/><rect x="294" y="14.8" width="4" height="18.5" rx="2"/><rect x="300" y="5.9" width="4" height="36.3" rx="2"/><rect x="306" y="7.4" width="4" height="33.1" rx="2"/><rect x="312" y="13.1" width="4" height="21.7" rx="2"/><rect x="318" y="10.1" width="4" height="27.9" rx="2"/><rect x="324" y="8.3" width="4" height="31.4" rx="2"/><rect x="330" y="9.1" width="4" height="29.8" rx="2"/><rect x="336" y="15.1" width="4" height="17.8" rx="2"/><rect x="342" y="9.0" width="4" height="30.1" rx="2"/><rect x="348" y="23.0" width="4" height="2.0" rx="2"/><rect x="354" y="23.0" width="4" height="2.0" rx="2"/><rect x="360" y="23.0" width="4" height="2.0" rx="2"/><rect x="366" y="23.0" width="4" height="2.0" rx="2"/><rect x="372" y="23.0" width="4" height="2.0" rx="2"/><rect x="378" y="23.0" width="4" height="2.0" rx="2"/><rect x="384" y="23.0" width="4" height="2.0" rx="2"/><rect x="390" y="23.0" width="4" height="2.0" rx="2"/><rect x="396" y="23.0" width="4" height="2.0" rx="2"/><rect x="402" y="23.0" width="4" height="2.0" rx="2"/><rect x="408" y="23.0" width="4" height="2.0" rx="2"/><rect x="414" y="23.0" width="4" height="2.0" rx="2"/><rect x="420" y="15.0" width="4" height="18.1" rx="2"/><rect x="426" y="7.4" width="4" height="33.2" rx="2"/><rect x="432" y="7.2" width="4" height="33.6" rx="2"/><rect x="438" y="13.4" width="4" height="21.3" rx="2"/><rect x="444" y="8.7" width="4" height="30.6" rx="2"/><rect x="450" y="4.7" width="4" height="38.5" rx="2"/><rect x="456" y="9.3" width="4" height="29.4" rx="2"/><rect x="462" y="14.2" width="4" height="19.5" rx="2"/><rect x="468" y="6.1" width="4" height="35.7" rx="2"/><rect x="474" y="8.8" width="4" height="30.4" rx="2"/><rect x="480" y="13.1" width="4" height="21.8" rx="2"/><rect x="486" y="9.1" width="4" height="29.8" rx="2"/><rect x="492" y="3.8" width="4" height="40.5" rx="2"/><rect x="498" y="8.5" width="4" height="31.0" rx="2"/><rect x="504" y="14.3" width="4" height="19.4" rx="2"/><rect x="510" y="7.4" width="4" height="33.3" rx="2"/><rect x="516" y="8.6" width="4" height="30.8" rx="2"/><rect x="522" y="13.6" width="4" height="20.8" rx="2"/><rect x="528" y="11.2" width="4" height="25.5" rx="2"/><rect x="534" y="8.0" width="4" height="32.0" rx="2"/><rect x="540" y="10.6" width="4" height="26.8" rx="2"/><rect x="546" y="14.4" width="4" height="19.2" rx="2"/><rect x="552" y="7.6" width="4" height="32.9" rx="2"/><rect x="558" y="8.9" width="4" height="30.2" rx="2"/><rect x="564" y="14.5" width="4" height="18.9" rx="2"/><rect x="570" y="10.8" width="4" height="26.3" rx="2"/><rect x="576" y="23.0" width="4" height="2.0" rx="2"/><rect x="582" y="23.0" width="4" height="2.0" rx="2"/><rect x="588" y="23.0" width="4" height="2.0" rx="2"/><rect x="594" y="23.0" width="4" height="2.0" rx="2"/><rect x="600" y="23.0" width="4" height="2.0" rx="2"/><rect x="606" y="23.0" width="4" height="2.0" rx="2"/><rect x="612" y="23.0" width="4" height="2.0" rx="2"/><rect x="618" y="23.0" width="4" height="2.0" rx="2"/><rect x="624" y="23.0" width="4" height="2.0" rx="2"/><rect x="630" y="23.0" width="4" height="2.0" rx="2"/><rect x="636" y="23.0" width="4" height="2.0" rx="2"/><rect x="642" y="23.0" width="4" height="2.0" rx="2"/><rect x="648" y="23.0" width="4" height="2.0" rx="2"/><rect x="654" y="23.0" width="4" height="2.0" rx="2"/><rect x="660" y="23.0" width="4" height="2.0" rx="2"/><rect x="666" y="23.0" width="4" height="2.0" rx="2"/><rect x="672" y="23.0" width="4" height="2.0" rx="2"/><rect x="678" y="23.0" width="4" height="2.0" rx="2"/><rect x="684" y="23.0" width="4" height="2.0" rx="2"/><rect x="690" y="23.0" width="4" height="2.0" rx="2"/><rect x="696" y="23.0" width="4" height="2.0" rx="2"/><rect x="702" y="23.0" width="4" height="2.0" rx="2"/><rect x="708" y="23.0" width="4" height="2.0" rx="2"/><rect x="714" y="23.0" width="4" height="2.0" rx="2"/></g><g fill="url(#duck-grad)" opacity="1"><rect x="0" y="81.7" width="4" height="36.3" rx="2"/><rect x="6" y="77.0" width="4" height="41.0" rx="2"/><rect x="12" y="73.0" width="4" height="45.0" rx="2"/><rect x="18" y="68.3" width="4" height="49.7" rx="2"/><rect x="24" y="65.5" width="4" height="52.5" rx="2"/><rect x="30" y="68.5" width="4" height="49.5" rx="2"/><rect x="36" y="68.8" width="4" height="49.2" rx="2"/><rect x="42" y="73.1" width="4" height="44.9" rx="2"/><rect x="48" y="78.8" width="4" height="39.2" rx="2"/><rect x="54" y="79.2" width="4" height="38.8" rx="2"/><rect x="60" y="75.0" width="4" height="43.0" rx="2"/><rect x="66" y="85.8" width="4" height="32.2" rx="2"/><rect x="72" y="92.6" width="4" height="25.4" rx="2"/><rect x="78" y="96.9" width="4" height="21.1" rx="2"/><rect x="84" y="99.1" width="4" height="18.9" rx="2"/><rect x="90" y="101.3" width="4" height="16.7" rx="2"/><rect x="96" y="103.8" width="4" height="14.2" rx="2"/><rect x="102" y="106.0" width="4" height="12.0" rx="2"/><rect x="108" y="104.4" width="4" height="13.6" rx="2"/><rect x="114" y="102.9" width="4" height="15.1" rx="2"/><rect x="120" y="102.9" width="4" height="15.1" rx="2"/><rect x="126" y="101.6" width="4" height="16.4" rx="2"/><rect x="132" y="101.4" width="4" height="16.6" rx="2"/><rect x="138" y="102.5" width="4" height="15.5" rx="2"/><rect x="144" y="103.8" width="4" height="14.2" rx="2"/><rect x="150" y="105.6" width="4" height="12.4" rx="2"/><rect x="156" y="105.6" width="4" height="12.4" rx="2"/><rect x="162" y="103.7" width="4" height="14.3" rx="2"/><rect x="168" y="103.0" width="4" height="15.0" rx="2"/><rect x="174" y="101.6" width="4" height="16.4" rx="2"/><rect x="180" y="101.2" width="4" height="16.8" rx="2"/><rect x="186" y="102.5" width="4" height="15.5" rx="2"/><rect x="192" y="103.5" width="4" height="14.5" rx="2"/><rect x="198" y="104.6" width="4" height="13.4" rx="2"/><rect x="204" y="106.3" width="4" height="11.7" rx="2"/><rect x="210" y="104.9" width="4" height="13.1" rx="2"/><rect x="216" y="98.3" width="4" height="19.7" rx="2"/><rect x="222" y="92.3" width="4" height="25.7" rx="2"/><rect x="228" y="85.3" width="4" height="32.7" rx="2"/><rect x="234" y="82.6" width="4" height="35.4" rx="2"/><rect x="240" y="83.6" width="4" height="34.4" rx="2"/><rect x="246" y="93.4" width="4" height="24.6" rx="2"/><rect x="252" y="100.5" width="4" height="17.5" rx="2"/><rect x="258" y="102.6" width="4" height="15.4" rx="2"/><rect x="264" y="102.4" width="4" height="15.6" rx="2"/><rect x="270" y="101.7" width="4" height="16.3" rx="2"/><rect x="276" y="102.0" width="4" height="16.0" rx="2"/><rect x="282" y="102.4" width="4" height="15.6" rx="2"/><rect x="288" y="101.6" width="4" height="16.4" rx="2"/><rect x="294" y="103.2" width="4" height="14.8" rx="2"/><rect x="300" y="104.8" width="4" height="13.2" rx="2"/><rect x="306" y="106.3" width="4" height="11.7" rx="2"/><rect x="312" y="104.7" width="4" height="13.3" rx="2"/><rect x="318" y="102.9" width="4" height="15.1" rx="2"/><rect x="324" y="101.9" width="4" height="16.1" rx="2"/><rect x="330" y="102.4" width="4" height="15.6" rx="2"/><rect x="336" y="102.5" width="4" height="15.5" rx="2"/><rect x="342" y="103.1" width="4" height="14.9" rx="2"/><rect x="348" y="104.3" width="4" height="13.7" rx="2"/><rect x="354" y="105.6" width="4" height="12.4" rx="2"/><rect x="360" y="100.8" width="4" height="17.2" rx="2"/><rect x="366" y="94.3" width="4" height="23.7" rx="2"/><rect x="372" y="89.1" width="4" height="28.9" rx="2"/><rect x="378" y="82.1" width="4" height="35.9" rx="2"/><rect x="384" y="81.0" width="4" height="37.0" rx="2"/><rect x="390" y="79.5" width="4" height="38.5" rx="2"/><rect x="396" y="80.0" width="4" height="38.0" rx="2"/><rect x="402" y="93.0" width="4" height="25.0" rx="2"/><rect x="408" y="100.6" width="4" height="17.4" rx="2"/><rect x="414" y="100.8" width="4" height="17.2" rx="2"/><rect x="420" y="101.1" width="4" height="16.9" rx="2"/><rect x="426" y="101.0" width="4" height="17.0" rx="2"/><rect x="432" y="101.2" width="4" height="16.8" rx="2"/><rect x="438" y="102.5" width="4" height="15.5" rx="2"/><rect x="444" y="102.8" width="4" height="15.2" rx="2"/><rect x="450" y="104.3" width="4" height="13.7" rx="2"/><rect x="456" y="105.8" width="4" height="12.2" rx="2"/><rect x="462" y="105.3" width="4" height="12.7" rx="2"/><rect x="468" y="104.2" width="4" height="13.8" rx="2"/><rect x="474" y="102.7" width="4" height="15.3" rx="2"/><rect x="480" y="101.7" width="4" height="16.3" rx="2"/><rect x="486" y="101.8" width="4" height="16.2" rx="2"/><rect x="492" y="102.7" width="4" height="15.3" rx="2"/><rect x="498" y="103.5" width="4" height="14.5" rx="2"/><rect x="504" y="104.9" width="4" height="13.1" rx="2"/><rect x="510" y="106.2" width="4" height="11.8" rx="2"/><rect x="516" y="104.9" width="4" height="13.1" rx="2"/><rect x="522" y="103.2" width="4" height="14.8" rx="2"/><rect x="528" y="102.7" width="4" height="15.3" rx="2"/><rect x="534" y="102.3" width="4" height="15.7" rx="2"/><rect x="540" y="101.7" width="4" height="16.3" rx="2"/><rect x="546" y="102.9" width="4" height="15.1" rx="2"/><rect x="552" y="104.1" width="4" height="13.9" rx="2"/><rect x="558" y="105.7" width="4" height="12.3" rx="2"/><rect x="564" y="105.2" width="4" height="12.8" rx="2"/><rect x="570" y="103.9" width="4" height="14.1" rx="2"/><rect x="576" y="102.6" width="4" height="15.4" rx="2"/><rect x="582" y="102.0" width="4" height="16.0" rx="2"/><rect x="588" y="95.8" width="4" height="22.2" rx="2"/><rect x="594" y="91.2" width="4" height="26.8" rx="2"/><rect x="600" y="89.8" width="4" height="28.2" rx="2"/><rect x="606" y="89.7" width="4" height="28.3" rx="2"/><rect x="612" y="90.4" width="4" height="27.6" rx="2"/><rect x="618" y="84.1" width="4" height="33.9" rx="2"/><rect x="624" y="79.1" width="4" height="38.9" rx="2"/><rect x="630" y="74.3" width="4" height="43.7" rx="2"/><rect x="636" y="71.5" width="4" height="46.5" rx="2"/><rect x="642" y="74.0" width="4" height="44.0" rx="2"/><rect x="648" y="74.3" width="4" height="43.7" rx="2"/><rect x="654" y="76.6" width="4" height="41.4" rx="2"/><rect x="660" y="81.5" width="4" height="36.5" rx="2"/><rect x="666" y="80.6" width="4" height="37.4" rx="2"/><rect x="672" y="76.3" width="4" height="41.7" rx="2"/><rect x="678" y="71.7" width="4" height="46.3" rx="2"/><rect x="684" y="71.2" width="4" height="46.8" rx="2"/><rect x="690" y="70.0" width="4" height="48.0" rx="2"/><rect x="696" y="72.0" width="4" height="46.0" rx="2"/><rect x="702" y="72.8" width="4" height="45.2" rx="2"/><rect x="708" y="77.2" width="4" height="40.8" rx="2"/><rect x="714" y="81.3" width="4" height="36.7" rx="2"/></g><polyline points="2,52.0 8,52.0 14,52.0 20,52.0 26,52.0 32,52.0 38,52.0 44,52.0 50,52.0 56,52.0 62,52.0 68,66.7 74,74.8 80,79.2 86,81.7 92,83.0 98,83.7 104,84.1 110,84.4 116,84.5 122,84.6 128,84.6 134,84.6 140,84.6 146,84.6 152,84.6 158,84.6 164,84.6 170,84.6 176,84.6 182,84.6 188,84.6 194,84.6 200,84.6 206,84.6 212,84.6 218,78.8 224,73.9 230,70.0 236,66.8 242,64.1 248,73.3 254,78.4 260,81.2 266,82.8 272,83.6 278,84.1 284,84.3 290,84.5 296,84.5 302,84.6 308,84.6 314,84.6 320,84.6 326,84.6 332,84.6 338,84.6 344,84.6 350,84.6 356,84.6 362,78.8 368,73.9 374,70.0 380,66.8 386,64.1 392,61.9 398,60.1 404,71.2 410,77.2 416,80.6 422,82.4 428,83.4 434,84.0 440,84.3 446,84.4 452,84.5 458,84.6 464,84.6 470,84.6 476,84.6 482,84.6 488,84.6 494,84.6 500,84.6 506,84.6 512,84.6 518,84.6 524,84.6 530,84.6 536,84.6 542,84.6 548,84.6 554,84.6 560,84.6 566,84.6 572,84.6 578,84.6 584,84.6 590,78.8 596,73.9 602,70.0 608,66.8 614,64.1 620,61.9 626,60.1 632,58.7 638,57.5 644,56.5 650,55.7 656,55.0 662,54.5 668,54.0 674,53.7 680,53.4 686,53.1 692,52.9 698,52.8 704,52.6 710,52.5 716,52.4" fill="none" stroke="#e8a31a" stroke-width="3" stroke-linejoin="round"/></svg>
+      </figure>
+    </div>
+  </section>
+
+  <section id="why" class="personal" aria-labelledby="h-why">
+    <h2 id="h-why">From the makers of Leveled Audio</h2>
+    <p>Ducked Audio is the sister project of <a href="https://marduk4all.github.io/leveled-audio/">Leveled Audio</a>, which evens out speakers and loudness. Same idea, same look: a small tool that runs on your own computer, takes many files at once, explains every setting and costs nothing.</p>
+    <p>Ducking sounds simple until wind on the lavalier mic makes the music jump, or the music pumps between words. Ducked Audio was built and tuned by ear on real voice-over recordings to avoid exactly that. If something sounds wrong in your material, <a href="https://github.com/Marduk4all/ducked-audio/discussions">I'd love to hear about it</a>.</p>
+  </section>
+
+  <section id="use-cases" aria-labelledby="h-use">
+    <h2 id="h-use">Use cases</h2>
+    <div class="cards">
+      <article class="card">
+        <span class="emoji" aria-hidden="true">🎬</span>
+        <h3>Video &amp; voice-over</h3>
+        <ul>
+          <li>Explainer videos, YouTube, corporate and social media video with a music bed.</li>
+          <li>Outdoor recordings: wind on the lavalier mic doesn't trigger ducking.</li>
+          <li>−14 LUFS for streaming with the <code>video</code> preset.</li>
+        </ul>
+      </article>
+      <article class="card">
+        <span class="emoji" aria-hidden="true">🎙</span>
+        <h3>Podcasts</h3>
+        <ul>
+          <li>Intro and outro music under the host, or a bed for the whole episode.</li>
+          <li>−16 LUFS by default, as most platforms recommend.</li>
+          <li>A whole season with the same music in one batch.</li>
+        </ul>
+      </article>
+      <article class="card">
+        <span class="emoji" aria-hidden="true">📚</span>
+        <h3>Audiobooks &amp; narration</h3>
+        <ul>
+          <li>Music far in the background with the <code>hoerbuch</code> preset.</li>
+          <li>Slow, gentle return in the pauses.</li>
+        </ul>
+      </article>
+      <article class="card">
+        <span class="emoji" aria-hidden="true">📻</span>
+        <h3>Radio &amp; broadcast</h3>
+        <ul>
+          <li>EBU R128 preset (−23 LUFS).</li>
+          <li>Automatic check report for every export.</li>
+        </ul>
+      </article>
+      <article class="card">
+        <span class="emoji" aria-hidden="true">🎓</span>
+        <h3>Courses &amp; tutorials</h3>
+        <ul>
+          <li>One music track under many lesson recordings.</li>
+          <li>Each with its own start offset from a simple list.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section id="features" aria-labelledby="h-feat">
+    <h2 id="h-feat">What it does</h2>
+    <div class="cards">
+      <div class="card"><h3>Neural speech detection</h3><p>An in-house implementation of Silero VAD finds the speech. Wind, clicks, breathing and distant voices are left out. No model download, no runtime.</p></div>
+      <div class="card"><h3>Natural ducking</h3><p>The music is down before the first word, fades with smooth curves and comes back in the pauses. Short pauses are bridged, so nothing pumps between words.</p></div>
+      <div class="card"><h3>The right balance</h3><p>The depth is calculated per sentence from a loudness gap: the voice sits 20 LU above the music, whether the music is quiet or loud at that moment.</p></div>
+      <div class="card"><h3>Speech gate</h3><p>Lowers wind, breathing and room noise in the voice track between sentences, with a soft release instead of a hard cut.</p></div>
+      <div class="card"><h3>Loudness &amp; true peak</h3><p>The mix hits −16, −14 or −23 LUFS (measured on the speech) with an 8× oversampled true-peak limiter at −1 dBTP.</p></div>
+      <div class="card"><h3>Preview &amp; listening</h3><p>See the gain curve over the waveforms, zoom in, and listen: result, without ducking, or music only. Changes are heard instantly at the same position.</p></div>
+    </div>
+  </section>
+
+  <section id="vs-editor" aria-labelledby="h-vs">
+    <h2 id="h-vs">Ducked Audio or your editor's auto-ducking?</h2>
+    <p>Many audio and video editors can duck music, often with a sidechain compressor or a threshold on the dialogue level. That works well inside a project. Ducked Audio is made for the case where you want it done the same way for many files, without hand-tuning.</p>
+    <table class="compare">
+      <caption>How the approaches differ</caption>
+      <thead><tr><th scope="col"></th><th scope="col">Ducked Audio</th><th scope="col">Typical level-based ducking</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">What triggers it</th><td>Detected speech (neural voice detector)</td><td>The level of the dialogue track, including noise above the threshold</td></tr>
+        <tr><th scope="row">Depth</th><td>Calculated per sentence from a loudness gap</td><td>Usually one fixed amount</td></tr>
+        <tr><th scope="row">Noise in voice pauses</th><td>Speech gate included</td><td>Separate tool</td></tr>
+        <tr><th scope="row">Loudness target</th><td>LUFS normalization and true-peak limiter included</td><td>Separate step</td></tr>
+        <tr><th scope="row">Many files</th><td>Batch processing, same settings for all</td><td>One project at a time</td></tr>
+        <tr><th scope="row">Price and source</th><td>Free, open source, offline</td><td>Depends on the editor</td></tr>
+      </tbody>
+    </table>
+    <div class="cards two">
+      <div class="card"><h3>Ducked Audio is a good fit if …</h3><ul><li>you produce many voice-overs with music,</li><li>your recordings have wind or handling noise,</li><li>you want a finished, loudness-checked mix as a file.</li></ul></div>
+      <div class="card"><h3>Your editor is the better choice if …</h3><ul><li>you need to adjust ducking by hand inside a timeline,</li><li>you work with formats other than WAV and don't want to convert,</li><li>you only have a single short clip.</li></ul></div>
+    </div>
+    <p class="note">General comparison, not a review of a specific product. Product names are trademarks of their owners. Ducked Audio is an independent project.</p>
+  </section>
+
+  <section aria-labelledby="h-shots">
+    <h2 id="h-shots">Screenshots</h2>
+    <div class="shots">
+      <figure>
+        <img src="images/gui-preview-en.png" width="1520" height="1800" loading="lazy"
+             alt="Input, settings with the speech gate group open, and the preview with speech waveform, ducked music and gain curve">
+        <figcaption>Load voice and music, choose a preset and check the preview: every control explains itself on hover.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/gui-zoom-en.png" width="1520" height="1800" loading="lazy"
+             alt="Zoomed-in preview showing two sentences: the music fades down before each sentence and comes back afterwards">
+        <figcaption>Zoom in to see exactly when the music goes down and comes back, then listen.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/gui-result-en.png" width="1520" height="2100" loading="lazy"
+             alt="Result table after export: segments, loudness in LUFS, true peak, limiter and the passed check for each file">
+        <figcaption>After export: loudness, true peak, limiter and the check result for every file.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-presets">
+    <h2 id="h-presets">Presets</h2>
+    <table>
+      <caption>Built-in presets. Save your own in the app and use them on the command line too.</caption>
+      <thead><tr><th scope="col">Preset</th><th scope="col">Loudness</th><th scope="col">Voice above music</th><th scope="col">Pauses</th><th scope="col">Use</th></tr></thead>
+      <tbody>
+        <tr><td><code>podcast</code> (default)</td><td>−16 LUFS</td><td>20 LU</td><td>full return</td><td>podcasts, voice-over</td></tr>
+        <tr><td><code>video</code></td><td>−14 LUFS</td><td>12 LU</td><td>two-stage</td><td>YouTube, streaming</td></tr>
+        <tr><td><code>radio</code></td><td>−23 LUFS</td><td>10 LU</td><td>slow return</td><td>broadcast (EBU R128)</td></tr>
+        <tr><td><code>hoerbuch</code></td><td>−18 LUFS</td><td>18 LU</td><td>slow return</td><td>audiobooks</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="start" aria-labelledby="h-start">
+    <h2 id="h-start">Get started</h2>
+    <ol class="steps">
+      <li><a href="https://github.com/Marduk4all/ducked-audio/releases/latest">Download</a> the archive for your system and unpack it. On macOS, move <strong>Ducked Audio.app</strong> to Applications and open it once with right-click → Open.</li>
+      <li>Add your voice recordings and one music file, or drag them into the window. Set where the voice starts in the music.</li>
+      <li>Pick a preset, listen to the preview, then click <strong>Export</strong>. Each voice file gets a folder next to it with <code>mix.wav</code>, the stems and a check report.</li>
+    </ol>
+    <table class="files">
+      <caption>Which file do I need? Pick the one whose name ends like this:</caption>
+      <thead><tr><th scope="col">Your computer</th><th scope="col">File name ends in</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Mac (any model)</th><td><code>-macos.tar.gz</code></td></tr>
+        <tr><th scope="row">Windows 10/11 (Intel/AMD)</th><td><code>-windows-x64.zip</code></td></tr>
+        <tr><th scope="row">Windows 11 on ARM</th><td><code>-windows-arm64.zip</code></td></tr>
+        <tr><th scope="row">Linux desktop</th><td><code>-linux-x64.tar.gz</code></td></tr>
+        <tr><th scope="row">Linux server / Docker, command line only</th><td><code>-linux-x64-cli-only.tar.gz</code></td></tr>
+      </tbody>
+    </table>
+    <p>Prefer the command line? The same processing is available as <code>ducked-audio</code>:</p>
+    <pre><code>ducked-audio process voice.wav music.wav -o done/ --offset 3     # podcast, −16 LUFS
+ducked-audio process voice.wav music.wav -o done/ --preset video # YouTube, −14 LUFS
+ducked-audio batch --music bed.wav -o done/ lesson*.wav          # many files</code></pre>
+    <p>Full documentation: <a href="https://github.com/Marduk4all/ducked-audio/blob/main/docs/GUIDE.md">user guide</a> · <a href="https://github.com/Marduk4all/ducked-audio/blob/main/docs/ANLEITUNG.md" hreflang="de">Bedienungsanleitung (Deutsch)</a></p>
+  </section>
+
+  <section id="faq" class="faq" aria-labelledby="h-faq">
+    <h2 id="h-faq">Frequently asked questions</h2>
+    <details><summary>What is audio ducking?</summary><p>Ducking means lowering one sound, usually background music, while another sound, usually a voice, is playing, and bringing it back up in the pauses. It keeps speech intelligible without turning the music off.</p></details>
+    <details><summary>Does wind or a click trigger the ducking?</summary><p>No. Ducked Audio detects speech with a neural voice detector (Silero VAD) instead of reacting to level alone. Wind, handling noise, clicks and breathing are not speech, so they don't make the music jump. If needed, you can make the detection stricter or correct the segments in Audacity.</p></details>
+    <details><summary>How loud is the music under the voice?</summary><p>By default the voice sits 20 LU above the music beneath it, calculated per sentence, and the music between sentences sits 6 LU below the voice. Both are adjustable, and the presets cover typical cases.</p></details>
+    <details><summary>Which file formats are supported?</summary><p>WAV, RF64 and BW64 in and out (16-bit, 24-bit, 32-bit float). Other formats such as MP3 or video files can be converted with ffmpeg first; the user guide shows how.</p></details>
+    <details><summary>Do my recordings leave my computer?</summary><p>No. Everything runs offline. There is no account, no upload and no telemetry.</p></details>
+    <details><summary>Is Ducked Audio free?</summary><p>Yes. It is open source under MIT or Apache-2.0, for personal and commercial use.</p></details>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Ducked Audio is free software, dual-licensed under MIT or Apache-2.0. <a href="https://github.com/Marduk4all/ducked-audio">Source code</a> · <a href="https://github.com/Marduk4all/ducked-audio/issues">Report a bug</a> · <a href="https://github.com/Marduk4all/ducked-audio/discussions">Questions &amp; ideas</a> · <a href="https://marduk4all.github.io/leveled-audio/">Leveled Audio</a> · <a href="de/" hreflang="de" lang="de">Deutsch</a></p>
+  </div>
+</footer>
+</body>
+</html>

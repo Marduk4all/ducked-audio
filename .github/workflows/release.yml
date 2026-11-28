@@ -1,0 +1,204 @@
+name: Release
+
+# Baut die Release-Programme für macOS, Windows und Linux, prüft, dass sie
+# ohne Zusatzinstallation laufen, und hängt sie mit SHA256-Summen an ein
+# GitHub-Release. Dateinamen sind für Laien lesbar (`asset` in der Matrix):
+#
+#   ducked-audio-<ver>-macos.tar.gz               Universal (Apple Silicon + Intel), mit App
+#   ducked-audio-<ver>-windows-x64.zip            Kommandozeile + GUI
+#   ducked-audio-<ver>-windows-arm64.zip          Kommandozeile + GUI (Windows auf ARM)
+#   ducked-audio-<ver>-linux-x64.tar.gz           Kommandozeile + GUI (glibc, Desktop)
+#   ducked-audio-<ver>-linux-x64-cli-only.tar.gz  nur Kommandozeile, statisch (musl)
+#
+# Vorlage: release.yml aus Leveled Audio. Die einzelnen macOS-Architekturen werden
+# nur für das Universal-Binary gebaut und nicht veröffentlicht.
+#
+# Auslöser: ein Tag `v*` (z. B. `git tag v0.1.0 && git push origin v0.1.0`)
+# oder manuell (dann nur Artefakte, kein Release).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Nur Zwischenprodukte für das Universal-Binary (asset leer).
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            asset: ""
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            asset: ""
+          # C-Laufzeit statisch gelinkt (siehe .cargo/config.toml): kein VC-Redist nötig.
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            asset: windows-x64
+          - target: aarch64-pc-windows-msvc
+            os: windows-latest
+            asset: windows-arm64
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+            asset: linux-x64-cli-only
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            asset: linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: musl-Werkzeuge
+        if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Linux-Pakete für die GUI
+        if: contains(matrix.target, 'linux-gnu')
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+      - name: Bauen
+        shell: bash
+        run: |
+          case "${{ matrix.target }}" in
+            *musl) pkgs="-p ducked-audio-cli" ;;
+            *) pkgs="-p ducked-audio-cli -p ducked-audio-gui" ;;
+          esac
+          cargo build --release --locked --target ${{ matrix.target }} $pkgs
+
+      - name: Prüfen (Linux statisch gelinkt)
+        if: contains(matrix.target, 'musl')
+        run: |
+          bin=target/${{ matrix.target }}/release/ducked-audio
+          file "$bin"
+          out=$(ldd "$bin" 2>&1 || true)
+          echo "$out"
+          echo "$out" | grep -Eq "statically linked|not a dynamic executable"
+          "$bin" --version
+      - name: Prüfen (Windows ohne VC-Runtime-DLL)
+        if: contains(matrix.target, 'windows')
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1).FullName
+          foreach ($b in @("ducked-audio.exe", "ducked-audio-gui.exe")) {
+            $deps = & $dumpbin /dependents "target/${{ matrix.target }}/release/$b" | Out-String
+            Write-Output $deps
+            if ($deps -match '(?i)vcruntime|msvcp|ucrtbase|api-ms-win-crt') { throw "${b}: dynamische C-Laufzeit gefunden" }
+          }
+          if ("${{ matrix.target }}" -like "x86_64*") { & "target/${{ matrix.target }}/release/ducked-audio.exe" --version }
+      - name: Prüfen (macOS)
+        if: contains(matrix.target, 'apple')
+        run: |
+          bin=target/${{ matrix.target }}/release/ducked-audio
+          file "$bin"
+          otool -L "$bin"
+          if [ "${{ matrix.target }}" = "aarch64-apple-darwin" ]; then "$bin" --version; fi
+
+      - name: Paket
+        if: matrix.asset != ''
+        shell: bash
+        run: |
+          ver=${GITHUB_REF_NAME#v}
+          [ "$GITHUB_REF_TYPE" = "tag" ] || ver=dev
+          name=ducked-audio-$ver-${{ matrix.asset }}
+          mkdir -p "dist/$name"
+          x=""; [[ "${{ matrix.target }}" == *windows* ]] && x=.exe
+          for b in ducked-audio ducked-audio-gui; do
+            f="target/${{ matrix.target }}/release/$b$x"
+            [ -f "$f" ] && cp "$f" "dist/$name/"
+          done
+          cp README.md README.de.md LICENSE-MIT LICENSE-APACHE THIRD_PARTY_LICENSES.txt docs/ANLEITUNG.md docs/GUIDE.md "dist/$name/"
+          [ -f "dist/$name/ducked-audio-gui$x" ] && cp -r licenses "dist/$name/"
+          cd dist
+          if [[ "${{ matrix.target }}" == *windows* ]]; then
+            7z a "$name.zip" "$name" > /dev/null
+          else
+            tar czf "$name.tar.gz" "$name"
+          fi
+          rm -r "$name"
+      - uses: actions/upload-artifact@v4
+        if: matrix.asset != ''
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/*
+      # Für das Universal-Binary das nackte Binary weitergeben.
+      - uses: actions/upload-artifact@v4
+        if: contains(matrix.target, 'apple')
+        with:
+          name: bin-${{ matrix.target }}
+          path: |
+            target/${{ matrix.target }}/release/ducked-audio
+            target/${{ matrix.target }}/release/ducked-audio-gui
+
+  universal:
+    name: macOS Universal
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bin-*
+      - name: lipo
+        run: |
+          ver=${GITHUB_REF_NAME#v}
+          [ "$GITHUB_REF_TYPE" = "tag" ] || ver=dev
+          name=ducked-audio-$ver-macos
+          mkdir -p "dist/$name"
+          for b in ducked-audio ducked-audio-gui; do
+            lipo -create -output "dist/$name/$b" \
+              bin-aarch64-apple-darwin/$b bin-x86_64-apple-darwin/$b
+            chmod +x "dist/$name/$b"
+            lipo -info "dist/$name/$b"
+          done
+          "dist/$name/ducked-audio" --version
+          if otool -L "dist/$name/ducked-audio-gui" | tail -n +2 | grep -v -E '^\s*/(usr/lib|System/Library)/' | grep -v ':$'; then
+            echo "::error::GUI: Nicht-System-Bibliothek gelinkt"; exit 1
+          fi
+          cp README.md README.de.md LICENSE-MIT LICENSE-APACHE THIRD_PARTY_LICENSES.txt docs/ANLEITUNG.md docs/GUIDE.md "dist/$name/"
+          cp -r licenses "dist/$name/"
+          scripts/macos-app.sh "dist/$name/ducked-audio-gui" "dist/$name"
+          cd dist && tar czf "$name.tar.gz" "$name" && rm -r "$name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/*
+
+  release:
+    name: GitHub-Release
+    if: github.ref_type == 'tag'
+    needs: [build, universal]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: SHA256-Summen
+        run: |
+          cd dist
+          rm -f ducked-audio ducked-audio-gui   # nackte Binaries für lipo nicht veröffentlichen
+          sha256sum ducked-audio-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Versionshinweise aus docs/releases/<tag>.md, sonst automatisch.
+          notes=(--generate-notes)
+          [ -f "docs/releases/$GITHUB_REF_NAME.md" ] && notes=(--notes-file "docs/releases/$GITHUB_REF_NAME.md")
+          gh release create "$GITHUB_REF_NAME" dist/ducked-audio-* dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --title "Ducked Audio $GITHUB_REF_NAME" "${notes[@]}"

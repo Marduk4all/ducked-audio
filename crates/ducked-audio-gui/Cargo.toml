@@ -1,9 +1,14 @@
 [package]
 name = "ducked-audio-gui"
-description = "Ducked Audio – Oberfläche: Musik unter Sprache ducken"
+description = "Ducked Audio desktop app: automatic music ducking under voice-over with preview, listening and batch export"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 publish = false
 
 [[bin]]

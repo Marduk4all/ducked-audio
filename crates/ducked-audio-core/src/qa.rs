@@ -32,7 +32,8 @@ impl Default for QaLimits {
             target_lufs: Some(-16.0),
             target_tolerance: 0.5,
             ceiling_dbtp: -1.0,
-            gap_lu: Some(12.0),
+            // wie die Vorgabe (Preset „podcast“, PLAN.md §25)
+            gap_lu: Some(20.0),
             gap_tolerance: 1.5,
         }
     }

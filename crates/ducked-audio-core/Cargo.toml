@@ -1,8 +1,14 @@
 [package]
 name = "ducked-audio-core"
+description = "Ducked Audio core: automatic music ducking under speech – Silero VAD, gain automation, speech gate, BS.1770 loudness, true-peak limiter, WAV/RF64 I/O"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 publish = false
 
 [features]

@@ -111,6 +111,8 @@ fn main() {
             steps(&mut h, 2);
         }
         wait(&mut h, "Export", |a| a.is_finished());
+        // höher, damit die Ergebnistabelle unter der Vorschau ganz zu sehen ist
+        h.set_size(egui::vec2(SIZE[0], SIZE[1] + 150.0));
         steps(&mut h, 8);
         save(&mut h, &out.join(format!("gui-result-{tag}.png")));
     }

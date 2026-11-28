@@ -529,3 +529,14 @@ Wunsch: gleiche Ansätze und gleiches Aussehen wie Leveled Audio („aus einer H
   `start-preset.txt` neben dem Preset-Ordner (`builtin:<name>` bzw. `file:<pfad>`). Aus = „podcast“.
   Tests und Screenshots starten ohne Start-Preset (`App::new_default`).
 
+## 26. Doku, Website und Metadaten (2026-11-28)
+- Nach dem Vorbild von Leveled Audio: README EN/DE, Anleitung EN/DE (`docs/GUIDE.md`, `docs/ANLEITUNG.md`),
+  Projektseite `site/` (EN/DE) mit SEO (Title/Description/Keywords, Canonical, hreflang, Open Graph, Twitter Card,
+  JSON-LD `SoftwareApplication` + `FAQPage`, `robots.txt`, `sitemap.xml`), Social-Preview-Bild, Release-Workflow
+  (macOS Universal, Windows x64 + ARM64, Linux glibc + musl), Versionshinweise v0.1.0, CONTRIBUTING, SECURITY,
+  Verhaltenskodex, Issue-/PR-Vorlagen.
+- Lizenz wie Leveled Audio: MIT OR Apache-2.0 (vorher nur MIT im Manifest, ohne Lizenzdatei).
+- Cargo-Metadaten: authors, repository, homepage, keywords, categories, englische Beschreibungen.
+- `ducked-audio check` prüft ohne `--gap` jetzt gegen 20 LU (die neue Vorgabe, §25).
+- Vergleich auf der Website bewusst allgemein („pegelgesteuertes Auto-Ducking“), ohne Aussagen über einzelne Produkte.
+

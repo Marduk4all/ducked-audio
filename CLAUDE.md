@@ -80,7 +80,16 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
   Windows WASAPI per COM (ole32), Linux ALSA per `dlopen("libasound.so.2")` (fehlt sie: Fehlermeldung, kein Startabbruch).
   Gerätetest lokal: `cargo test -p ducked-audio-gui --lib -- --ignored` (spielt 0,5 s leisen Ton).
 
+## Doku, Website, Release (wie Leveled Audio)
+- `README.md` / `README.de.md`, `docs/GUIDE.md` / `docs/ANLEITUNG.md`: immer beide Sprachen gleich halten.
+- `site/` (EN, `site/de/` DE, `style.css` aus Leveled Audio, `robots.txt`, `sitemap.xml`) → GitHub Pages über
+  `.github/workflows/pages.yml`: https://marduk4all.github.io/ducked-audio/ (SEO: Meta/OG, hreflang, JSON-LD).
+- Bilder in `docs/images/` (Screenshots per `--example screenshots`, `social-preview` per `scripts/social-preview.swift`).
+- Release: Tag `v*` → `.github/workflows/release.yml`; Versionshinweise in `docs/releases/<tag>.md`.
+- Community: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/`.
+
 ## Lizenzen
+- Projekt: MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`), wie Leveled Audio.
 - `cargo deny check` muss grün sein (nur permissive Lizenzen erlaubt, siehe `deny.toml`).
 - Nach jeder Änderung an Abhängigkeiten: `scripts/licenses.sh` → `THIRD_PARTY_LICENSES.txt` neu erzeugen;
   die Datei wird mit jedem weitergegebenen Binary ausgeliefert (erzeugt aus `crates/ducked-audio-cli`).

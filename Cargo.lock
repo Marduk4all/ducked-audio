@@ -957,14 +957,14 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "ducked-audio-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ducked-audio-core",
 ]
 
 [[package]]
 name = "ducked-audio-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "rubato",
@@ -973,7 +973,7 @@ dependencies = [
 
 [[package]]
 name = "ducked-audio-gui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ducked-audio-cli",
  "ducked-audio-core",
@@ -2117,7 +2117,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "loudness-ref"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "ducked-audio-core",
@@ -3538,7 +3538,7 @@ dependencies = [
 
 [[package]]
 name = "silero-ref"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "ducked-audio-core",

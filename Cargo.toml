@@ -11,7 +11,7 @@ members = [
 default-members = ["crates/ducked-audio-core", "crates/ducked-audio-cli", "crates/ducked-audio-gui"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 authors = ["The Ducked Audio authors"]
@@ -21,7 +21,7 @@ keywords = ["audio", "ducking", "voice-over", "podcast", "loudness"]
 categories = ["multimedia::audio", "command-line-utilities"]
 
 [workspace.dependencies]
-ducked-audio-core = { path = "crates/ducked-audio-core", version = "0.1.0" }
+ducked-audio-core = { path = "crates/ducked-audio-core", version = "0.1.1" }
 ducked-audio-cli = { path = "crates/ducked-audio-cli" }
 tract-onnx = "0.23"
 anyhow = "1"

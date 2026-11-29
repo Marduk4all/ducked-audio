@@ -5031,9 +5031,9 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 MIT License
 Verwendet von:
-  - ducked-audio-cli 0.1.0
-  - ducked-audio-core 0.1.0
-  - ducked-audio-gui 0.1.0
+  - ducked-audio-cli 0.1.1
+  - ducked-audio-core 0.1.1
+  - ducked-audio-gui 0.1.1
   - accesskit 0.25.2
   - accesskit_atspi_common 0.21.1
   - accesskit_consumer 0.39.2

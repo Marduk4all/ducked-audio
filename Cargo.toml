@@ -27,7 +27,7 @@ tract-onnx = "0.23"
 anyhow = "1"
 thiserror = "2"
 # GUI (Phase 4), dieselben Versionen wie Leveled Audio
-eframe = "0.37"
+eframe = { version = "0.37", features = ["links"] }
 rfd = "0.18"
 
 [profile.dev.package."*"]

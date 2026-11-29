@@ -24,6 +24,8 @@ use eframe::egui::{self, Color32, Pos2, Rect, Stroke, vec2};
 
 /// Name des Programms (Fenstertitel, App-Bundle).
 pub const APP_NAME: &str = "Ducked Audio";
+/// Projekt-Website (GitHub Pages).
+pub const WEBSITE: &str = "https://marduk4all.github.io/ducked-audio/";
 
 /// Wartezeit nach der letzten Änderung, bevor die Vorschau neu rechnet.
 const PREVIEW_DELAY: Duration = Duration::from_millis(400);
@@ -101,6 +103,10 @@ pub struct App {
     finished: Option<Finished>,
     confirm: Option<Vec<PathBuf>>,
     message: Option<(bool, String)>,
+    /// Flaggen der Sprachumschaltung (beim ersten Frame geladen).
+    flags: Option<[egui::TextureHandle; 2]>,
+    /// Programm-Icon für die Kopfzeile (beim ersten Frame geladen).
+    logo: Option<egui::TextureHandle>,
 }
 
 fn default_jobs() -> usize {
@@ -237,6 +243,8 @@ impl App {
             finished: None,
             confirm: None,
             message: None,
+            flags: None,
+            logo: None,
         }
     }
 
@@ -2359,6 +2367,21 @@ impl eframe::App for App {
             });
         egui::Panel::top("top").show(ui, |ui| {
             ui.horizontal(|ui| {
+                let logo = self.logo.get_or_insert_with(|| {
+                    let img = eframe::icon_data::from_png_bytes(include_bytes!(
+                        "../../../assets/icon-256.png"
+                    ))
+                    .map(|d| {
+                        egui::ColorImage::from_rgba_unmultiplied(
+                            [d.width as usize, d.height as usize],
+                            &d.rgba,
+                        )
+                    })
+                    .unwrap_or_else(|_| egui::ColorImage::new([1, 1], vec![Color32::TRANSPARENT]));
+                    ui.ctx()
+                        .load_texture("app-icon", img, egui::TextureOptions::LINEAR)
+                });
+                ui.add(egui::Image::new(&*logo).fit_to_exact_size(vec2(30.0, 30.0)));
                 ui.label(
                     egui::RichText::new(APP_NAME)
                         .heading()
@@ -2366,18 +2389,45 @@ impl eframe::App for App {
                         .color(theme::ACCENT),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    for (lang, label, tip) in
-                        [(Lang::De, "DE", "Deutsch"), (Lang::En, "EN", "English")]
-                    {
+                    let flags = self.flags.get_or_insert_with(|| {
+                        let opts = egui::TextureOptions::LINEAR;
+                        [
+                            ui.ctx().load_texture(
+                                "flag-de",
+                                crate::flags::image(Lang::De, 36),
+                                opts,
+                            ),
+                            ui.ctx().load_texture(
+                                "flag-en",
+                                crate::flags::image(Lang::En, 36),
+                                opts,
+                            ),
+                        ]
+                    });
+                    for (lang, label, tip, tex) in [
+                        (Lang::De, "DE", "Deutsch", &flags[0]),
+                        (Lang::En, "EN", "English", &flags[1]),
+                    ] {
+                        let h = 12.0;
+                        let img = egui::Image::new(tex)
+                            .fit_to_exact_size(vec2(h * crate::flags::aspect(lang), h))
+                            .corner_radius(2.0);
                         if ui
-                            .selectable_label(self.lang == lang, label)
+                            .add(egui::Button::selectable(self.lang == lang, (img, label)))
                             .on_hover_text(tip)
                             .clicked()
                         {
                             self.lang = lang;
                         }
                     }
-                    ui.label(egui::RichText::new("🌐").color(theme::ACCENT));
+                    ui.separator();
+                    // Deutsche Seite unter /de/, englische unter der Wurzel.
+                    let url = match self.lang {
+                        Lang::De => format!("{WEBSITE}de/"),
+                        Lang::En => WEBSITE.to_string(),
+                    };
+                    ui.hyperlink_to(egui::RichText::new("Website").color(theme::ACCENT), &url)
+                        .on_hover_text(&url);
                 });
             });
         });

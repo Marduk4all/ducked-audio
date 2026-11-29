@@ -114,7 +114,7 @@ Die Empfehlungen der Plattformen ändern sich; prüfe die aktuellen Lieferspezif
 3. **Einstellen,** wo die Sprache in der Musik beginnt („Sprache beginnt bei“), Preset wählen und die **Vorschau** prüfen. **▶ Abhören** (oder Leertaste) spielt das Ergebnis; zum Vergleich „Ohne Ducking“.
 4. **Exportieren.** Neben jeder Sprachdatei entsteht ein Ordner `Name-ducked-<Preset>/` mit `mix.wav`, den Einzelspuren und einem Prüfbericht. Vor dem Überschreiben fragt die App nach.
 
-Die Oberfläche startet auf Englisch. Oben rechts mit **EN | DE** auf Deutsch umschalten.
+Die Oberfläche startet auf Englisch. Oben rechts mit **EN | DE** (mit Flaggen) auf Deutsch umschalten; daneben führt **Website** zur Projektseite.
 
 ### Kommandozeile
 

@@ -162,7 +162,7 @@ Trennzeichen `;`, `,` oder Tab; Versatz und Segmentdatei sind optional (`auto` =
 
 Die Oberfläche nutzt dieselbe Verarbeitung wie die Kommandozeile; gleiche Einstellungen ergeben dieselben Dateien.
 
-**Sprache:** Die Oberfläche startet auf Englisch. Oben rechts mit `EN` / `DE` jederzeit umschalten.
+**Sprache:** Die Oberfläche startet auf Englisch. Oben rechts mit `EN` / `DE` (mit Flaggen) jederzeit umschalten; **Website** daneben öffnet die Projektseite im Browser.
 
 <p align="center">
   <img src="images/gui-preview-de.png" width="420" alt="Eingabe, Einstellungen und Vorschau">

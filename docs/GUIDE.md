@@ -164,7 +164,7 @@ Separators `;`, `,` or tab; offset and segment file are optional (`auto` = autom
 
 The app uses the same processing as the command line, so the same settings produce the same files.
 
-**Language:** The app starts in English. Use `EN` / `DE` at the top right to switch at any time.
+**Language:** The app starts in English. Use `EN` / `DE` (with flags) at the top right to switch at any time; **Website** next to it opens the project page in your browser.
 
 <p align="center">
   <img src="images/gui-preview-en.png" width="420" alt="Input, settings and preview">

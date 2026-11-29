@@ -5,6 +5,7 @@
 
 pub mod app;
 pub mod export;
+pub mod flags;
 pub mod i18n;
 pub mod playback;
 pub mod presets;

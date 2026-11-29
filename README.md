@@ -114,7 +114,7 @@ Platform recommendations change over time, so check your platform's current deli
 3. **Set where the voice starts** in the music ("Speech starts at"), pick a preset and check the **preview**. Press **▶ Listen** (or the space bar) to hear the result, compare with "Without ducking".
 4. **Click Export.** Each voice file gets a folder next to it, `name-ducked-<preset>/`, with `mix.wav`, the stems and a check report. The app asks before overwriting.
 
-The app starts in English. Use **EN | DE** at the top right to switch to German.
+The app starts in English. Use **EN | DE** (with flags) at the top right to switch to German; **Website** next to it opens the project page.
 
 ### Command line
 

@@ -24,6 +24,8 @@ use eframe::egui::{self, Color32, Pos2, Rect, Stroke, vec2};
 
 /// Name des Programms (Fenstertitel, App-Bundle).
 pub const APP_NAME: &str = "Ducked Audio";
+/// Fenstertitel: Programmname plus Verfahren.
+pub const WINDOW_TITLE: &str = "Ducked Audio – Neural Voice Ducking";
 /// Projekt-Website (GitHub Pages).
 pub const WEBSITE: &str = "https://marduk4all.github.io/ducked-audio/";
 
@@ -2365,6 +2367,7 @@ impl eframe::App for App {
                 self.ui_run(ui);
                 ui.add_space(6.0);
             });
+        let l = self.lang;
         egui::Panel::top("top").show(ui, |ui| {
             ui.horizontal(|ui| {
                 let logo = self.logo.get_or_insert_with(|| {
@@ -2388,6 +2391,22 @@ impl eframe::App for App {
                         .strong()
                         .color(theme::ACCENT),
                 );
+                ui.label(
+                    egui::RichText::new(l.t("Neuronales Sprach-Ducking", "Neural voice ducking"))
+                        .strong()
+                        .color(theme::TEAL),
+                )
+                .on_hover_text(l.t(
+                    "Ein neuronales Netz (Silero VAD) erkennt Sprache Millisekunde für Millisekunde \
+                     und unterscheidet sie von Wind, Klicks und Atmern. Nur dort wird die Musik \
+                     abgesenkt – so tief, dass die Sprache um den eingestellten Abstand (LU) lauter \
+                     bleibt –, mit weichen Blenden, Sprach-Gate in kurzen Pausen und Lautheitsziel \
+                     (LUFS) am Ende.",
+                    "A neural network (Silero VAD) detects speech millisecond by millisecond and \
+                     tells it apart from wind, clicks and breaths. Only there is the music lowered – \
+                     just enough that the voice stays louder by the chosen gap (LU) – with smooth \
+                     fades, a speech gate in short pauses and a loudness target (LUFS) at the end.",
+                ));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let flags = self.flags.get_or_insert_with(|| {
                         let opts = egui::TextureOptions::LINEAR;

@@ -2,11 +2,11 @@
 // Unter Windows kein Konsolenfenster öffnen.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-use ducked_audio_gui::app::{APP_NAME, App};
+use ducked_audio_gui::app::{APP_NAME, App, WINDOW_TITLE};
 
 fn main() -> eframe::Result {
     let mut viewport = eframe::egui::ViewportBuilder::default()
-        .with_title(APP_NAME)
+        .with_title(WINDOW_TITLE)
         .with_inner_size([760.0, 720.0])
         .with_min_inner_size([520.0, 420.0])
         .with_drag_and_drop(true);

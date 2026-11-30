@@ -25,7 +25,7 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - `crates/ducked-audio-gui` – Oberfläche (Phase 4, eframe/egui 0.37 + rfd 0.18 wie Leveled Audio): `app` (Ansicht),
   `export` (Hintergrund-Export, Ordner `<Name>-ducked-<Preset>/` neben der Sprache), `preview` (Vorschau),
   `presets` (Preset-Ordner, Laden/Speichern), `playback` (Abhören: Ergebnis / ohne Ducking / nur Musik, Abspielmarke; Vorschau zoom- und scrollbar),
-  `theme` (Farben/Abschnittsköpfe aus Leveled Audio – Design muss zur Leveled-Audio-GUI passen), `i18n` (EN/DE).
+  `header` (Kopfzeile nach FRAMEWORK.md §6: Icon 56 pt aus `assets/icon.png`, fetter Titel mit Version), `theme` (Farben/Abschnittsköpfe aus Leveled Audio – Design muss zur Leveled-Audio-GUI passen), `i18n` (EN/DE).
 - `crates/ducked-audio-cli` ist zugleich Bibliothek (`ducked_audio_cli::job::run_job`): CLI und GUI nutzen denselben Auftrag.
 - `tools/loudness-ref` – Entwicklerwerkzeug mit `ebur128`: prüft unsere Lautheitsmessung (nie ausgeliefert).
 - `tools/silero-ref` – Entwicklerwerkzeug mit tract (nicht in `default-members`, wird nie ausgeliefert):

@@ -26,6 +26,8 @@ use eframe::egui::{self, Color32, Pos2, Rect, Stroke, vec2};
 pub const APP_NAME: &str = "Ducked Audio";
 /// Fenstertitel: Programmname plus Verfahren.
 pub const WINDOW_TITLE: &str = "Ducked Audio – Neural Voice Ducking";
+/// Programmversion (aus `Cargo.toml`), in Kopfzeile und Fenstertitel.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Projekt-Website (GitHub Pages).
 pub const WEBSITE: &str = "https://marduk4all.github.io/ducked-audio/";
 
@@ -107,8 +109,9 @@ pub struct App {
     message: Option<(bool, String)>,
     /// Flaggen der Sprachumschaltung (beim ersten Frame geladen).
     flags: Option<[egui::TextureHandle; 2]>,
-    /// Programm-Icon für die Kopfzeile (beim ersten Frame geladen).
-    logo: Option<egui::TextureHandle>,
+    /// Programm-Icon für die Kopfzeile, exakt in Bildschirmpixeln, mit der
+    /// Pixeldichte, für die es erzeugt wurde.
+    logo: Option<(f32, egui::TextureHandle)>,
 }
 
 fn default_jobs() -> usize {
@@ -2367,89 +2370,7 @@ impl eframe::App for App {
                 self.ui_run(ui);
                 ui.add_space(6.0);
             });
-        let l = self.lang;
-        egui::Panel::top("top").show(ui, |ui| {
-            ui.horizontal(|ui| {
-                let logo = self.logo.get_or_insert_with(|| {
-                    let img = eframe::icon_data::from_png_bytes(include_bytes!(
-                        "../../../assets/icon-256.png"
-                    ))
-                    .map(|d| {
-                        egui::ColorImage::from_rgba_unmultiplied(
-                            [d.width as usize, d.height as usize],
-                            &d.rgba,
-                        )
-                    })
-                    .unwrap_or_else(|_| egui::ColorImage::new([1, 1], vec![Color32::TRANSPARENT]));
-                    ui.ctx()
-                        .load_texture("app-icon", img, egui::TextureOptions::LINEAR)
-                });
-                ui.add(egui::Image::new(&*logo).fit_to_exact_size(vec2(30.0, 30.0)));
-                ui.label(
-                    egui::RichText::new(APP_NAME)
-                        .heading()
-                        .strong()
-                        .color(theme::ACCENT),
-                );
-                ui.label(
-                    egui::RichText::new(l.t("Neuronales Sprach-Ducking", "Neural voice ducking"))
-                        .strong()
-                        .color(theme::TEAL),
-                )
-                .on_hover_text(l.t(
-                    "Ein neuronales Netz (Silero VAD) erkennt Sprache Millisekunde für Millisekunde \
-                     und unterscheidet sie von Wind, Klicks und Atmern. Nur dort wird die Musik \
-                     abgesenkt – so tief, dass die Sprache um den eingestellten Abstand (LU) lauter \
-                     bleibt –, mit weichen Blenden, Sprach-Gate in kurzen Pausen und Lautheitsziel \
-                     (LUFS) am Ende.",
-                    "A neural network (Silero VAD) detects speech millisecond by millisecond and \
-                     tells it apart from wind, clicks and breaths. Only there is the music lowered – \
-                     just enough that the voice stays louder by the chosen gap (LU) – with smooth \
-                     fades, a speech gate in short pauses and a loudness target (LUFS) at the end.",
-                ));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let flags = self.flags.get_or_insert_with(|| {
-                        let opts = egui::TextureOptions::LINEAR;
-                        [
-                            ui.ctx().load_texture(
-                                "flag-de",
-                                crate::flags::image(Lang::De, 36),
-                                opts,
-                            ),
-                            ui.ctx().load_texture(
-                                "flag-en",
-                                crate::flags::image(Lang::En, 36),
-                                opts,
-                            ),
-                        ]
-                    });
-                    for (lang, label, tip, tex) in [
-                        (Lang::De, "DE", "Deutsch", &flags[0]),
-                        (Lang::En, "EN", "English", &flags[1]),
-                    ] {
-                        let h = 12.0;
-                        let img = egui::Image::new(tex)
-                            .fit_to_exact_size(vec2(h * crate::flags::aspect(lang), h))
-                            .corner_radius(2.0);
-                        if ui
-                            .add(egui::Button::selectable(self.lang == lang, (img, label)))
-                            .on_hover_text(tip)
-                            .clicked()
-                        {
-                            self.lang = lang;
-                        }
-                    }
-                    ui.separator();
-                    // Deutsche Seite unter /de/, englische unter der Wurzel.
-                    let url = match self.lang {
-                        Lang::De => format!("{WEBSITE}de/"),
-                        Lang::En => WEBSITE.to_string(),
-                    };
-                    ui.hyperlink_to(egui::RichText::new("Website").color(theme::ACCENT), &url)
-                        .on_hover_text(&url);
-                });
-            });
-        });
+        crate::header::header(ui, &mut self.lang, &mut self.logo, &mut self.flags);
         self.ui_confirm(&ctx);
         let l = self.lang;
         egui::CentralPanel::default().show(ui, |ui| {

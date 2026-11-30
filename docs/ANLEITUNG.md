@@ -43,17 +43,35 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing      # macOS
 sha256sum -c SHA256SUMS.txt --ignore-missing          # Linux
 ```
 
-**macOS:** Die Programme sind nicht notarisiert, deshalb blockiert Gatekeeper sie beim ersten Start. Für die App: Rechtsklick → Öffnen → Öffnen. Für die Kommandozeile das Quarantäne-Attribut entfernen:
-
-```bash
-xattr -d com.apple.quarantine ./ducked-audio
-```
-
 Lege `ducked-audio` (bzw. `ducked-audio.exe`) in einen Ordner im `PATH`, z. B. `/usr/local/bin` oder `~/bin`.
 
 **Programmoberfläche:** Das Archiv enthält außerdem `ducked-audio-gui` (Windows: `ducked-audio-gui.exe`), unter macOS `Ducked Audio.app`. Unter Linux liegt sie in `…-linux-x64` und braucht die Grafik- und GTK-Bibliotheken eines normalen Desktops (X11 oder Wayland, GTK 3). Das Abhören der Vorschau nutzt unter Linux ALSA (`libasound.so.2`, auf jedem Desktop vorhanden; bei PulseAudio oder PipeWire über deren ALSA-Plugin). Ohne ALSA funktioniert alles außer dem Abhören.
 
 ---
+
+### macOS: App beim ersten Start freigeben
+
+Ducked Audio ist kostenlos und wird auf GitHub automatisch aus dem öffentlichen Quellcode gebaut. Die Programme haben keine kostenpflichtige Apple-Entwicklersignatur (Developer ID) und sind nicht von Apple notarisiert. Deshalb blockiert macOS sie beim ersten Start mit einer Meldung wie *„Apple konnte nicht überprüfen, ob „Ducked Audio“ frei von Schadsoftware ist“* und markiert alles, was aus dem Internet geladen wurde, mit einer Quarantäne-Markierung. Freigeben musst du die App nur einmal, danach startet sie normal. Den Download kannst du vorher mit `SHA256SUMS.txt` prüfen.
+
+**Weg 1 – Systemeinstellungen (ohne Terminal):**
+
+1. `Ducked Audio.app` in den Ordner Programme ziehen und per Doppelklick starten. Die Warnung mit **Fertig** schließen (nicht *In den Papierkorb legen*).
+2. **Systemeinstellungen → Datenschutz & Sicherheit** öffnen und nach unten zu **Sicherheit** scrollen.
+3. Neben *„Ducked Audio“ wurde blockiert …* auf **Dennoch öffnen** klicken und mit Passwort oder Touch ID bestätigen.
+4. Im nächsten Dialog noch einmal **Dennoch öffnen** wählen. Ab jetzt startet die App per Doppelklick.
+
+Bis macOS 14 Sonoma geht es schneller: Die App mit gedrückter ctrl-Taste anklicken (Rechtsklick) → **Öffnen** → **Öffnen**.
+
+**Weg 2 – Terminal:** Quarantäne-Markierung entfernen.
+
+```bash
+# App im Ordner Programme
+xattr -dr com.apple.quarantine "/Applications/Ducked Audio.app"
+# Kommandozeilenprogramm, im entpackten Ordner
+xattr -d com.apple.quarantine ./ducked-audio
+```
+
+Tipp: `xattr -dr com.apple.quarantine ` (mit Leerzeichen am Ende) eintippen und die App aus dem Finder ins Terminalfenster ziehen – der Pfad wird eingesetzt. `xattr -l "/Applications/Ducked Audio.app"` zeigt, ob die Markierung weg ist.
 
 ## 2. Schnellstart
 
@@ -156,7 +174,7 @@ Trennzeichen `;`, `,` oder Tab; Versatz und Segmentdatei sind optional (`auto` =
 ## 4. Programmoberfläche „Ducked Audio“ (`ducked-audio-gui`)
 
 **Ohne Terminal starten:**
-- **macOS:** `Ducked Audio.app` in den Ordner Programme ziehen und dort, im Launchpad oder im Dock starten. Beim ersten Mal Rechtsklick → Öffnen → Öffnen (die App ist nicht notarisiert). Selbst bauen: `scripts/macos-app.sh` (baut und erzeugt `target/release/Ducked Audio.app`).
+- **macOS:** `Ducked Audio.app` in den Ordner Programme ziehen und dort, im Launchpad oder im Dock starten. Beim ersten Start einmal freigeben – siehe [macOS: App beim ersten Start freigeben](#macos-app-beim-ersten-start-freigeben). Selbst bauen: `scripts/macos-app.sh` (baut und erzeugt `target/release/Ducked Audio.app`).
 - **Windows:** `ducked-audio-gui.exe` doppelklicken; es öffnet sich kein Konsolenfenster.
 - **Linux:** `ducked-audio-gui` aus dem Dateimanager starten oder einen Starter anlegen (`.desktop`-Datei).
 

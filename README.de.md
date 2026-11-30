@@ -107,7 +107,7 @@ Die Empfehlungen der Plattformen ändern sich; prüfe die aktuellen Lieferspezif
 ### Programmoberfläche
 
 1. **Herunterladen:** das Archiv für dein System von der [neuesten Version](https://github.com/Marduk4all/ducked-audio/releases/latest) und entpacken.
-   - **macOS:** `Ducked Audio.app` in den Ordner Programme ziehen. Beim ersten Mal Rechtsklick → Öffnen, weil die App nicht notarisiert ist.
+   - **macOS:** `Ducked Audio.app` in den Ordner Programme ziehen. Beim ersten Start blockiert macOS die App, weil sie nicht notarisiert ist – einmal freigeben, siehe [macOS: erster Start](#macos-erster-start).
    - **Windows:** `ducked-audio-gui.exe` starten. Warnt SmartScreen: „Weitere Informationen“ → „Trotzdem ausführen“.
    - **Linux:** `ducked-audio-gui` starten.
 2. **Hinzufügen:** eine oder mehrere Sprachaufnahmen und eine Musikdatei, oder ins Fenster ziehen. Dateien mit „musik“ oder „music“ im Namen werden zur Musik.
@@ -115,6 +115,18 @@ Die Empfehlungen der Plattformen ändern sich; prüfe die aktuellen Lieferspezif
 4. **Exportieren.** Neben jeder Sprachdatei entsteht ein Ordner `Name-ducked-<Preset>/` mit `mix.wav`, den Einzelspuren und einem Prüfbericht. Vor dem Überschreiben fragt die App nach.
 
 Die Oberfläche startet auf Englisch. Oben rechts mit **EN | DE** (mit Flaggen) auf Deutsch umschalten; daneben führt **Website** zur Projektseite.
+
+### macOS: erster Start
+
+Die Programme sind nicht von Apple notarisiert (keine kostenpflichtige Entwicklersignatur), deshalb blockiert macOS sie beim ersten Start. Gib die App einmal frei, auf einem der beiden Wege:
+
+- **Systemeinstellungen** (ab macOS 15): App öffnen und die Warnung mit *Fertig* schließen. Dann *Systemeinstellungen → Datenschutz & Sicherheit* öffnen, neben dem Hinweis zu Ducked Audio auf *Dennoch öffnen* klicken und mit Passwort oder Touch ID bestätigen. Bis macOS 14: Rechtsklick auf die App → *Öffnen* → *Öffnen*.
+- **Terminal:** Quarantäne-Markierung entfernen:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Ducked Audio.app"
+xattr -d com.apple.quarantine ./ducked-audio      # Kommandozeile, im entpackten Ordner
+```
 
 ### Kommandozeile
 

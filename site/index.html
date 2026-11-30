@@ -75,7 +75,9 @@
       { "@type": "Question", "name": "Which file formats are supported?",
         "acceptedAnswer": { "@type": "Answer", "text": "WAV, RF64 and BW64 in and out (16-bit, 24-bit, 32-bit float). Other formats such as MP3 or video files can be converted with ffmpeg first." } },
       { "@type": "Question", "name": "Is Ducked Audio free?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is open source (MIT or Apache-2.0), runs offline on your own computer and needs no account." } }
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is open source (MIT or Apache-2.0), runs offline on your own computer and needs no account." } },
+      { "@type": "Question", "name": "macOS says the app can't be opened. How do I allow it?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Ducked Audio is not notarized by Apple, so macOS blocks it the first time. Allow it once: open the app, close the warning with Done, then click Open Anyway in System Settings → Privacy & Security and confirm with your password (macOS 14 and earlier: right-click the app → Open → Open). Or in Terminal: xattr -dr com.apple.quarantine \"/Applications/Ducked Audio.app\"" } }
     ]
   }
   </script>
@@ -271,7 +273,7 @@
   <section id="start" aria-labelledby="h-start">
     <h2 id="h-start">Get started</h2>
     <ol class="steps">
-      <li><a href="https://github.com/Marduk4all/ducked-audio/releases/latest">Download</a> the archive for your system and unpack it. On macOS, move <strong>Ducked Audio.app</strong> to Applications and open it once with right-click → Open.</li>
+      <li><a href="https://github.com/Marduk4all/ducked-audio/releases/latest">Download</a> the archive for your system and unpack it. On macOS, move <strong>Ducked Audio.app</strong> to Applications and allow it once on first start (<a href="#macos">how</a>).</li>
       <li>Add your voice recordings and one music file, or drag them into the window. Set where the voice starts in the music.</li>
       <li>Pick a preset, listen to the preview, then click <strong>Export</strong>. Each voice file gets a folder next to it with <code>mix.wav</code>, the stems and a check report.</li>
     </ol>
@@ -301,6 +303,13 @@ ducked-audio batch --music bed.wav -o done/ lesson*.wav          # many files</c
     <details><summary>Which file formats are supported?</summary><p>WAV, RF64 and BW64 in and out (16-bit, 24-bit, 32-bit float). Other formats such as MP3 or video files can be converted with ffmpeg first; the user guide shows how.</p></details>
     <details><summary>Do my recordings leave my computer?</summary><p>No. Everything runs offline. There is no account, no upload and no telemetry.</p></details>
     <details><summary>Is Ducked Audio free?</summary><p>Yes. It is open source under MIT or Apache-2.0, for personal and commercial use.</p></details>
+    <details id="macos"><summary>macOS says the app can't be opened. How do I allow it?</summary>
+      <p>Ducked Audio is free and built automatically on GitHub from the public source code. It has no paid Apple developer signature and is not notarized by Apple, so macOS blocks it the first time (“Apple could not verify … is free of malware”). You only need to allow it once.</p>
+      <p><strong>In System Settings</strong> (macOS 15 Sequoia and later): double-click the app and close the warning with <em>Done</em>. Open <em>System Settings → Privacy &amp; Security</em>, scroll down to <em>Security</em> and click <em>Open Anyway</em> next to the message about Ducked Audio. Confirm with your password or Touch ID, then click <em>Open Anyway</em> once more. On macOS 14 and earlier: Control-click (right-click) the app, choose <em>Open</em>, then <em>Open</em> again.</p>
+      <p><strong>In Terminal</strong>: remove the quarantine flag that macOS puts on downloaded files:</p>
+      <pre><code>xattr -dr com.apple.quarantine "/Applications/Ducked Audio.app"</code></pre>
+      <p>For the command-line tool, in the unpacked folder: <code>xattr -d com.apple.quarantine ./ducked-audio</code>. Tip: type <code>xattr -dr com.apple.quarantine </code> (with a space at the end) and drag the app into the Terminal window to insert its path.</p>
+    </details>
   </section>
 
 </main>
@@ -326,6 +335,13 @@ document.querySelectorAll('.more').forEach(function (m) {
   m.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); b.focus(); } });
   document.addEventListener('click', function (e) { if (!m.contains(e.target)) set(false); });
 });
+</script>
+<script>
+/* Link auf eine Frage (#macos): Antwort aufklappen. */
+(function () {
+  function open() { var d = document.getElementById(location.hash.slice(1)); if (d && d.tagName === 'DETAILS') d.open = true; }
+  window.addEventListener('hashchange', open); open();
+})();
 </script>
 </body>
 </html>

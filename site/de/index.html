@@ -75,7 +75,9 @@
       { "@type": "Question", "name": "Welche Dateiformate werden unterstützt?",
         "acceptedAnswer": { "@type": "Answer", "text": "WAV, RF64 und BW64 als Ein- und Ausgabe (16 Bit, 24 Bit, 32 Bit Float). Andere Formate wie MP3 oder Videodateien lassen sich vorher mit ffmpeg umwandeln." } },
       { "@type": "Question", "name": "Ist Ducked Audio kostenlos?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Ja. Es ist Open Source (MIT oder Apache-2.0), läuft offline auf deinem eigenen Computer und braucht kein Konto." } }
+        "acceptedAnswer": { "@type": "Answer", "text": "Ja. Es ist Open Source (MIT oder Apache-2.0), läuft offline auf deinem eigenen Computer und braucht kein Konto." } },
+      { "@type": "Question", "name": "macOS lässt die App nicht öffnen. Wie gebe ich sie frei?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Ducked Audio ist nicht von Apple notarisiert, deshalb blockiert macOS es beim ersten Start. Einmal freigeben: App öffnen, Warnung mit Fertig schließen, dann unter Systemeinstellungen → Datenschutz & Sicherheit auf Dennoch öffnen klicken und mit Passwort bestätigen (bis macOS 14: Rechtsklick auf die App → Öffnen → Öffnen). Oder im Terminal: xattr -dr com.apple.quarantine \"/Applications/Ducked Audio.app\"" } }
     ]
   }
   </script>
@@ -271,7 +273,7 @@
   <section id="start" aria-labelledby="h-start">
     <h2 id="h-start">Loslegen</h2>
     <ol class="steps">
-      <li>Das Archiv für dein System <a href="https://github.com/Marduk4all/ducked-audio/releases/latest">herunterladen</a> und entpacken. Unter macOS <strong>Ducked Audio.app</strong> in den Ordner Programme ziehen und einmal mit Rechtsklick → Öffnen starten.</li>
+      <li>Das Archiv für dein System <a href="https://github.com/Marduk4all/ducked-audio/releases/latest">herunterladen</a> und entpacken. Unter macOS <strong>Ducked Audio.app</strong> in den Ordner Programme ziehen und beim ersten Start einmal freigeben (<a href="#macos">so geht’s</a>).</li>
       <li>Sprachaufnahmen und eine Musikdatei hinzufügen oder ins Fenster ziehen. Einstellen, wo die Sprache in der Musik beginnt.</li>
       <li>Preset wählen, Vorschau abhören, dann <strong>Exportieren</strong>. Neben jeder Sprachdatei entsteht ein Ordner mit <code>mix.wav</code>, den Einzelspuren und einem Prüfbericht.</li>
     </ol>
@@ -301,6 +303,13 @@ ducked-audio batch --music bett.wav -o fertig/ lektion*.wav          # viele Dat
     <details><summary>Welche Dateiformate werden unterstützt?</summary><p>WAV, RF64 und BW64 als Ein- und Ausgabe (16 Bit, 24 Bit, 32 Bit Float). Andere Formate wie MP3 oder Videodateien lassen sich vorher mit ffmpeg umwandeln; die Anleitung zeigt, wie.</p></details>
     <details><summary>Verlassen meine Aufnahmen den Computer?</summary><p>Nein. Alles läuft offline. Kein Konto, kein Upload, keine Telemetrie.</p></details>
     <details><summary>Ist Ducked Audio kostenlos?</summary><p>Ja. Es ist Open Source unter MIT oder Apache-2.0, privat und kommerziell nutzbar.</p></details>
+    <details id="macos"><summary>macOS lässt die App nicht öffnen. Wie gebe ich sie frei?</summary>
+      <p>Ducked Audio ist kostenlos und wird auf GitHub automatisch aus dem öffentlichen Quellcode gebaut. Es hat keine kostenpflichtige Apple-Entwicklersignatur und ist nicht von Apple notarisiert, deshalb blockiert macOS es beim ersten Start („Apple konnte nicht überprüfen, ob … frei von Schadsoftware ist“). Freigeben musst du es nur einmal.</p>
+      <p><strong>Über die Systemeinstellungen</strong> (ab macOS 15 Sequoia): Die App per Doppelklick starten und die Warnung mit <em>Fertig</em> schließen. <em>Systemeinstellungen → Datenschutz &amp; Sicherheit</em> öffnen, nach unten zu <em>Sicherheit</em> scrollen und neben dem Hinweis zu Ducked Audio auf <em>Dennoch öffnen</em> klicken. Mit Passwort oder Touch ID bestätigen und noch einmal <em>Dennoch öffnen</em> wählen. Bis macOS 14: Die App mit gedrückter ctrl-Taste anklicken (Rechtsklick), <em>Öffnen</em> wählen und noch einmal <em>Öffnen</em>.</p>
+      <p><strong>Im Terminal</strong>: Die Quarantäne-Markierung entfernen, die macOS an heruntergeladene Dateien hängt:</p>
+      <pre><code>xattr -dr com.apple.quarantine "/Applications/Ducked Audio.app"</code></pre>
+      <p>Für das Kommandozeilenprogramm im entpackten Ordner: <code>xattr -d com.apple.quarantine ./ducked-audio</code>. Tipp: <code>xattr -dr com.apple.quarantine </code> (mit Leerzeichen am Ende) eintippen und die App ins Terminalfenster ziehen – dann wird ihr Pfad eingesetzt.</p>
+    </details>
   </section>
 
 </main>
@@ -326,6 +335,13 @@ document.querySelectorAll('.more').forEach(function (m) {
   m.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); b.focus(); } });
   document.addEventListener('click', function (e) { if (!m.contains(e.target)) set(false); });
 });
+</script>
+<script>
+/* Link auf eine Frage (#macos): Antwort aufklappen. */
+(function () {
+  function open() { var d = document.getElementById(location.hash.slice(1)); if (d && d.tagName === 'DETAILS') d.open = true; }
+  window.addEventListener('hashchange', open); open();
+})();
 </script>
 </body>
 </html>

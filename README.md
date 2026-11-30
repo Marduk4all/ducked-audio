@@ -107,7 +107,7 @@ Platform recommendations change over time, so check your platform's current deli
 ### Desktop app
 
 1. **Download** the archive for your system from the [latest release](https://github.com/Marduk4all/ducked-audio/releases/latest) and unpack it.
-   - **macOS:** move `Ducked Audio.app` to Applications. The first time, right-click it → Open, because the app is not notarized.
+   - **macOS:** move `Ducked Audio.app` to Applications. The first time, macOS blocks the app because it is not notarized – allow it once, see [macOS: first start](#macos-first-start).
    - **Windows:** start `ducked-audio-gui.exe`. If SmartScreen warns, click "More info" → "Run anyway".
    - **Linux:** start `ducked-audio-gui`.
 2. **Add** one or more voice recordings and one music file, or drag them into the window. Files with "music" or "musik" in the name become the music.
@@ -115,6 +115,18 @@ Platform recommendations change over time, so check your platform's current deli
 4. **Click Export.** Each voice file gets a folder next to it, `name-ducked-<preset>/`, with `mix.wav`, the stems and a check report. The app asks before overwriting.
 
 The app starts in English. Use **EN | DE** (with flags) at the top right to switch to German; **Website** next to it opens the project page.
+
+### macOS: first start
+
+The apps are not notarized by Apple (no paid developer signature), so macOS blocks them the first time. Allow the app once, either way:
+
+- **System Settings** (macOS 15 and later): open the app and close the warning with *Done*. Then go to *System Settings → Privacy & Security*, click *Open Anyway* next to the message about Ducked Audio and confirm with your password or Touch ID. On macOS 14 and earlier: right-click the app → *Open* → *Open*.
+- **Terminal:** remove the quarantine flag:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Ducked Audio.app"
+xattr -d com.apple.quarantine ./ducked-audio      # command-line tool, in the unpacked folder
+```
 
 ### Command line
 

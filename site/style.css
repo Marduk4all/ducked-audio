@@ -308,3 +308,4 @@ footer { text-align: center; }
   .more { margin-left: 0; position: static; }
   .more-menu { left: 0; right: 0; min-width: 0; width: auto; }
 }
+.faq details pre { margin: 10px 0 0; }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Erzeugt THIRD_PARTY_LICENSES.txt: Rust-Crates (cargo-about), Silero VAD, Leveled Audio, Schriften.
+# Erzeugt THIRD_PARTY_LICENSES.txt: Rust-Crates (cargo-about), Silero VAD, TIU Audio Leveler, Schriften.
 # Bei jeder Änderung der Abhängigkeiten neu ausführen und das Ergebnis mit ausliefern.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,9 +16,9 @@ out=THIRD_PARTY_LICENSES.txt
   echo
   cat licenses/silero-vad-LICENSE.txt
   echo
-  echo "LEVELED AUDIO (True-Peak-Limiter, Oversampler)"
-  echo "=============================================="
-  echo "Quelle: https://github.com/Marduk4all/leveled-audio (MIT OR Apache-2.0)"
+  echo "TIU AUDIO LEVELER (True-Peak-Limiter, Oversampler)"
+  echo "=================================================="
+  echo "Quelle: https://github.com/Marduk4all/tiu-audio-leveler (MIT OR Apache-2.0)"
   echo
   cat licenses/leveled-audio-LICENSE-MIT.txt
   echo

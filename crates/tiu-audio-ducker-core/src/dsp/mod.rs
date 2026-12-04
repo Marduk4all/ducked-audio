@@ -1,9 +1,9 @@
 //! DSP-Bausteine für den Finish-Schritt (Phase 2).
 //!
-//! `limiter` und `oversampler` stammen aus Leveled Audio (eigenes Projekt,
+//! `limiter` und `oversampler` stammen aus TIU Audio Leveler (eigenes Projekt,
 //! MIT OR Apache-2.0) und sind unverändert bis auf Importpfade.
 
-// Übernommener DSP-Code arbeitet bewusst mit Index-Schleifen (wie in Leveled Audio).
+// Übernommener DSP-Code arbeitet bewusst mit Index-Schleifen (wie in TIU Audio Leveler).
 #![allow(clippy::needless_range_loop)]
 
 pub mod limiter;

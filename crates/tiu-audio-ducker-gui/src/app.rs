@@ -1,4 +1,4 @@
-//! Oberfläche (egui) im Stil von Leveled Audio: ein Fenster, von oben nach unten
+//! Oberfläche (egui) im Stil von TIU Audio Leveler: ein Fenster, von oben nach unten
 //! 1 Eingabe, 2 Einstellungen, 3 Vorschau, 4 Ergebnis; unten die Export-Leiste.
 //! Exportiert wird neben die Sprachdateien (`<Name>-ducked-<Preset>/`);
 //! vorhandene Ordner nur nach Rückfrage.
@@ -1872,7 +1872,7 @@ fn format_text(f: SampleFormat) -> &'static str {
     }
 }
 
-/// Einklappbare Gruppe mit Grundeinstellungen und „Feineinstellungen“ (wie Leveled Audio).
+/// Einklappbare Gruppe mit Grundeinstellungen und „Feineinstellungen“ (wie TIU Audio Leveler).
 fn group(
     ui: &mut egui::Ui,
     l: Lang,

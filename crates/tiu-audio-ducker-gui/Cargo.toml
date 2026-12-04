@@ -16,7 +16,7 @@ name = "tiu-audio-ducker-gui"
 path = "src/main.rs"
 
 [dependencies]
-# Wie Leveled Audio: eframe/egui für die Oberfläche, rfd für Dateidialoge.
+# Wie TIU Audio Leveler: eframe/egui für die Oberfläche, rfd für Dateidialoge.
 tiu-audio-ducker-core.workspace = true
 tiu-audio-ducker-cli.workspace = true
 eframe.workspace = true

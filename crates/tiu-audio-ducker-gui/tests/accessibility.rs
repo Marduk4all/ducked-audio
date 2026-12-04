@@ -1,4 +1,4 @@
-//! Barrierefreiheit wie bei Leveled Audio: Jedes Bedienelement hat einen Namen für
+//! Barrierefreiheit wie bei TIU Audio Leveler: Jedes Bedienelement hat einen Namen für
 //! Screenreader (AccessKit). egui_kittest prüft das bei jedem Schritt und bricht sonst ab.
 //! Geprüft wird in beiden Sprachen, mit allen Gruppen und Feineinstellungen aufgeklappt.
 

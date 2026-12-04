@@ -1,5 +1,5 @@
-//! Farben und Abschnittsköpfe – übernommen aus Leveled Audio (gleiche Familie).
-//! Herkunft: github.com/Marduk4all/leveled-audio, `crates/leveled-audio-gui/src/app.rs`
+//! Farben und Abschnittsköpfe – übernommen aus TIU Audio Leveler (gleiche Familie).
+//! Herkunft: github.com/Marduk4all/tiu-audio-leveler, `crates/tiu-audio-leveler-gui/src/app.rs`
 //! (MIT OR Apache-2.0).
 
 use eframe::egui::{self, Color32, CornerRadius, Stroke, Visuals};

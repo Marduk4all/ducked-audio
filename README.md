@@ -217,7 +217,7 @@ swift scripts/social-preview.swift          # macOS only: docs/images/social-pre
 
 Bug reports and ideas are welcome as [issues](https://github.com/Marduk4all/tiu-audio-ducker/issues), questions in [Discussions](https://github.com/Marduk4all/tiu-audio-ducker/discussions). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-TIU Audio Ducker is a sister project of [Leveled Audio](https://github.com/Marduk4all/leveled-audio) (automatic leveling, noise reduction and loudness for speech), with the same look and workflow.
+TIU Audio Ducker is a sister project of [TIU Audio Leveler](https://github.com/Marduk4all/tiu-audio-leveler) (automatic leveling, noise reduction and loudness for speech), with the same look and workflow.
 
 ## License
 

@@ -1,4 +1,4 @@
-//! Sprache der Oberfläche: Englisch (Standard, wie Leveled Audio) oder Deutsch.
+//! Sprache der Oberfläche: Englisch (Standard, wie TIU Audio Leveler) oder Deutsch.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Lang {

@@ -3,7 +3,7 @@
 // Aufruf (nur macOS):  swift scripts/social-preview.swift [Ziel.png]
 //   Default: docs/images/social-preview.png
 // Nutzt assets/icon.png und docs/images/gui-preview-en.png.
-// Vorlage: scripts/social-preview.swift aus Leveled Audio (gleicher Aufbau, eigene Texte).
+// Vorlage: scripts/social-preview.swift aus TIU Audio Leveler (gleicher Aufbau, eigene Texte).
 
 import AppKit
 

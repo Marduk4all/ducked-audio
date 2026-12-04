@@ -1,4 +1,4 @@
-//! Grafische Oberfläche des TIU Audio Duckers (Phase 4), im Stil von Leveled Audio.
+//! Grafische Oberfläche des TIU Audio Duckers (Phase 4), im Stil von TIU Audio Leveler.
 //!
 //! `export`, `preview` und `playback` (eigene Audioausgabe) enthalten die Logik ohne Oberfläche (testbar),
 //! `app` die egui-Ansicht, `theme` Farben und Abschnittsköpfe.

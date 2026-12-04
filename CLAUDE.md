@@ -18,14 +18,14 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
   `automation::segments` (Segmente, Import Audacity/CSV, Überbrückung), `automation::gate` (Sprach-Gate in Sprechpausen), `automation::envelope`
   (GainAutomation, 1 ms Raster, Raised Cosine, Slew-Limit nur nach unten, `PauseMode`), `render` (Gain anwenden, Mix),
   `automation::target` (Lautheitsziel: Tiefe je Segment aus LU-Abstand), `analysis::loudness` (eigene BS.1770-Messung: Integrated, Momentary, Short-Term, bereichs-/sprachgegatet, True Peak),
-  `dsp` (True-Peak-Limiter + Oversampler aus Leveled Audio), `finish` (Normalisierung + Limiter),
+  `dsp` (True-Peak-Limiter + Oversampler aus TIU Audio Leveler), `finish` (Normalisierung + Limiter),
   `pipeline` (Gesamtablauf, Presets, Blenden), `preset` (eigene Presets als TOML-Teilmenge, eigener Leser), `qa` (Prüfkriterien für `tiu-audio-ducker check` und Bericht).
 - `crates/tiu-audio-ducker-cli` – Binary `tiu-audio-ducker` (eigener Argument-Parser `args.rs`, bewusst ohne clap).
 - `tiu-audio-ducker-core::pipeline` – gesamter Ablauf (`Settings`, `Preset`, `run`), gemeinsame Basis für CLI und GUI.
-- `crates/tiu-audio-ducker-gui` – Oberfläche (Phase 4, eframe/egui 0.37 + rfd 0.18 wie Leveled Audio): `app` (Ansicht),
+- `crates/tiu-audio-ducker-gui` – Oberfläche (Phase 4, eframe/egui 0.37 + rfd 0.18 wie TIU Audio Leveler): `app` (Ansicht),
   `export` (Hintergrund-Export, Ordner `<Name>-ducked-<Preset>/` neben der Sprache), `preview` (Vorschau),
   `presets` (Preset-Ordner, Laden/Speichern), `playback` (Abhören: Ergebnis / ohne Ducking / nur Musik, Abspielmarke; Vorschau zoom- und scrollbar),
-  `header` (Kopfzeile nach FRAMEWORK.md §6: Icon 56 pt aus `assets/icon.png`, fetter Titel mit Version), `theme` (Farben/Abschnittsköpfe aus Leveled Audio – Design muss zur Leveled-Audio-GUI passen), `i18n` (EN/DE).
+  `header` (Kopfzeile nach FRAMEWORK.md §6: Icon 56 pt aus `assets/icon.png`, fetter Titel mit Version), `theme` (Farben/Abschnittsköpfe aus TIU Audio Leveler – Design muss zur TIU-Audio-Leveler-GUI passen), `i18n` (EN/DE).
 - `crates/tiu-audio-ducker-cli` ist zugleich Bibliothek (`tiu_audio_ducker_cli::job::run_job`): CLI und GUI nutzen denselben Auftrag.
 - `tools/loudness-ref` – Entwicklerwerkzeug mit `ebur128`: prüft unsere Lautheitsmessung (nie ausgeliefert).
 - `tools/silero-ref` – Entwicklerwerkzeug mit tract (nicht in `default-members`, wird nie ausgeliefert):
@@ -74,28 +74,28 @@ Gesamtplan und Phasen: `PLAN.md` (verbindlich; Abweichungen dort nachtragen).
 - Linux: Release als `x86_64-unknown-linux-musl`, vollständig statisch.
 - `.github/workflows/ci.yml` prüft das alles auf echten Runnern. Lokal testbar: Intel-Mac per
   `cargo test -p tiu-audio-ducker-core --target x86_64-apple-darwin` (läuft unter Rosetta).
-- GUI-Ausnahme (wie Leveled Audio): Linux-GUI ist glibc und braucht die Desktop-Bibliotheken (GTK3, X11/Wayland, GL);
+- GUI-Ausnahme (wie TIU Audio Leveler): Linux-GUI ist glibc und braucht die Desktop-Bibliotheken (GTK3, X11/Wayland, GL);
   macOS/Windows ohne Zusatzinstallation. Die Kommandozeile bleibt statisch.
 - Abhören (GUI, `tiu-audio-ducker-gui::playback`): eigene Audioausgabe ohne Crate – macOS AudioUnit (AudioToolbox),
   Windows WASAPI per COM (ole32), Linux ALSA per `dlopen("libasound.so.2")` (fehlt sie: Fehlermeldung, kein Startabbruch).
   Gerätetest lokal: `cargo test -p tiu-audio-ducker-gui --lib -- --ignored` (spielt 0,5 s leisen Ton).
 
-## Doku, Website, Release (wie Leveled Audio)
+## Doku, Website, Release (wie TIU Audio Leveler)
 - `README.md` / `README.de.md`, `docs/GUIDE.md` / `docs/ANLEITUNG.md`: immer beide Sprachen gleich halten.
-- `site/` (EN, `site/de/` DE, `style.css` aus Leveled Audio, `robots.txt`, `sitemap.xml`) → GitHub Pages über
+- `site/` (EN, `site/de/` DE, `style.css` aus TIU Audio Leveler, `robots.txt`, `sitemap.xml`) → GitHub Pages über
   `.github/workflows/pages.yml`: https://marduk4all.github.io/tiu-audio-ducker/ (SEO: Meta/OG, hreflang, JSON-LD).
 - Bilder in `docs/images/` (Screenshots per `--example screenshots`, `social-preview` per `scripts/social-preview.swift`).
 - Release: Tag `v*` → `.github/workflows/release.yml`; Versionshinweise in `docs/releases/<tag>.md`.
 - Community: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/`.
 
 ## Lizenzen
-- Projekt: MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`), wie Leveled Audio.
+- Projekt: MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`), wie TIU Audio Leveler.
 - `cargo deny check` muss grün sein (nur permissive Lizenzen erlaubt, siehe `deny.toml`).
 - Nach jeder Änderung an Abhängigkeiten: `scripts/licenses.sh` → `THIRD_PARTY_LICENSES.txt` neu erzeugen;
   die Datei wird mit jedem weitergegebenen Binary ausgeliefert (erzeugt aus `crates/tiu-audio-ducker-cli`).
 - Keine Audiodateien mit unklarer Lizenz (z. B. macOS-`say`-Ausgaben) ins Repo legen.
 
 ## Verwandtes Projekt
-- **Leveled Audio** (eigenes Projekt, MIT OR Apache-2.0): https://github.com/Marduk4all/leveled-audio,
+- **TIU Audio Leveler** (eigenes Projekt, MIT OR Apache-2.0): https://github.com/Marduk4all/tiu-audio-leveler,
   lokal unter `/Volumes/2TB extern/Claude Projekte/2026 Test`. Quelle für Limiter/Oversampler und
   Vorlage für GUI (Phase 4), Batch, Presets und Report. Code wird kopiert (mit Herkunftsvermerk), nicht verlinkt.

@@ -1,4 +1,4 @@
-//! Screenshots der Oberfläche (Englisch und Deutsch), wie bei Leveled Audio.
+//! Screenshots der Oberfläche (Englisch und Deutsch), wie bei TIU Audio Leveler.
 //!
 //! Rendert die echte GUI ohne Fenster (egui_kittest + wgpu) und schreibt PNGs.
 //!

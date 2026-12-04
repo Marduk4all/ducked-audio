@@ -1,4 +1,4 @@
-//! Übernommen aus Leveled Audio (github.com/Marduk4all/leveled-audio, crates/leveled-audio-dsp),
+//! Übernommen aus TIU Audio Leveler (github.com/Marduk4all/tiu-audio-leveler, crates/leveled-audio-dsp),
 //! MIT OR Apache-2.0, Stand Commit 282c411. Lizenz: licenses/leveled-audio-LICENSE-MIT.txt.
 //!
 //! Polyphasen-Interpolator zur True-Peak-Detektion.

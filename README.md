@@ -219,6 +219,8 @@ Bug reports and ideas are welcome as [issues](https://github.com/Marduk4all/tiu-
 
 TIU Audio Ducker is a sister project of [TIU Audio Leveler](https://github.com/Marduk4all/tiu-audio-leveler) (automatic leveling, noise reduction and loudness for speech), with the same look and workflow.
 
+More projects by the same author: [TIU Compressed PDF](https://marduk4all.github.io/tiu-compressed-pdf/) · [TIU Compressed JPG](https://marduk4all.github.io/tiu-compressed-jpg/)
+
 ## License
 
 Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. The embedded Silero VAD model is MIT-licensed; the desktop app embeds fonts under their own licenses. See [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) and [licenses/](licenses/).

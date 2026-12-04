@@ -13,7 +13,7 @@ body:
     id: idea
     attributes:
       label: Your idea
-      description: How could Ducked Audio help? Mockups or examples from other tools are welcome.
+      description: How could TIU Audio Ducker help? Mockups or examples from other tools are welcome.
   - type: textarea
     id: alternatives
     attributes:

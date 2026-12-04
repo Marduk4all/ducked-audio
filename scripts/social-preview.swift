@@ -52,7 +52,7 @@ func text(_ s: String, _ font: NSFont, _ color: NSColor, _ rect: NSRect, spacing
 }
 
 let left: CGFloat = 70
-text("Ducked Audio", .systemFont(ofSize: 62, weight: .bold), .white,
+text("TIU Audio Ducker", .systemFont(ofSize: 50, weight: .bold), .white,
      NSRect(x: 236, y: 458, width: 460, height: 90))
 text("Automatic music ducking\nunder voice-over, offline,\nwith speech detection",
      .systemFont(ofSize: 34, weight: .medium), rgb(255, 255, 255, 0.95),

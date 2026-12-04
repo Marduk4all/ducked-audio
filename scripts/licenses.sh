@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 out=THIRD_PARTY_LICENSES.txt
 {
-  echo "Ducked Audio – Lizenzen von Drittkomponenten"
+  echo "TIU Audio Ducker – Lizenzen von Drittkomponenten"
   echo "============================================"
   echo
   echo "Dieses Programm enthält folgende Komponenten Dritter."
@@ -22,7 +22,7 @@ out=THIRD_PARTY_LICENSES.txt
   echo
   cat licenses/leveled-audio-LICENSE-MIT.txt
   echo
-  echo "SCHRIFTEN DER OBERFLÄCHE (nur ducked-audio-gui, eingebettet über egui)"
+  echo "SCHRIFTEN DER OBERFLÄCHE (nur tiu-audio-ducker-gui, eingebettet über egui)"
   echo "======================================================================"
   echo "Hack, Noto Emoji – SIL Open Font License 1.1:"
   echo
@@ -32,9 +32,9 @@ out=THIRD_PARTY_LICENSES.txt
   echo
   cat licenses/Ubuntu-font-1.0.txt
   echo
-  # Nur was ausgeliefert wird: ducked-audio (Kommandozeile) und ducked-audio-gui. Die GUI enthält
+  # Nur was ausgeliefert wird: tiu-audio-ducker (Kommandozeile) und tiu-audio-ducker-gui. Die GUI enthält
   # alle Abhängigkeiten der Kommandozeile, daher genügt ihr Manifest.
   # Die Entwicklerwerkzeuge (tools/, tract, ebur128) und Testabhängigkeiten werden nicht ausgeliefert.
-  cargo about generate -m crates/ducked-audio-gui/Cargo.toml about.hbs
+  cargo about generate -m crates/tiu-audio-ducker-gui/Cargo.toml about.hbs
 } > "$out"
 echo "geschrieben: $out ($(wc -c < "$out" | tr -d ' ') Bytes)"

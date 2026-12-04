@@ -20,7 +20,7 @@ body:
       label: Steps to reproduce
       description: The command you ran, or the clicks in the app.
       placeholder: |
-        ducked-audio process voice.wav music.wav -o done/ --preset podcast
+        tiu-audio-ducker process voice.wav music.wav -o done/ --preset podcast
   - type: dropdown
     id: interface
     attributes:
@@ -35,8 +35,8 @@ body:
     id: version
     attributes:
       label: Version
-      description: "`ducked-audio --version`, or the release you downloaded"
-      placeholder: "0.1.1"
+      description: "`tiu-audio-ducker --version`, or the release you downloaded"
+      placeholder: "0.2.0"
     validations:
       required: true
   - type: dropdown

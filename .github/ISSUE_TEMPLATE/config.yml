@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Questions and help
-    url: https://github.com/Marduk4all/ducked-audio/discussions
-    about: Ask how to use Ducked Audio, which preset fits your recording, or share results.
+    url: https://github.com/Marduk4all/tiu-audio-ducker/discussions
+    about: Ask how to use TIU Audio Ducker, which preset fits your recording, or share results.
   - name: Security issue
-    url: https://github.com/Marduk4all/ducked-audio/security/advisories/new
+    url: https://github.com/Marduk4all/tiu-audio-ducker/security/advisories/new
     about: Please report security problems privately.

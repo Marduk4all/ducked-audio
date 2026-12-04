@@ -1,15 +1,17 @@
-# Ducked Audio
+# TIU Audio Ducker
+
+*TIU = „Tools I Use“. Früher Ducked Audio.*
 
 **Automatisches Ducking von Musik unter Sprache: Die Hintergrundmusik wird genau dann leiser, wenn jemand spricht, und kommt in den Pausen wieder hoch. Sprache wird mit einer neuronalen Spracherkennung gefunden, deshalb lösen Wind, Klicks und Atmen nichts aus. Kostenlos, Open Source und offline.**
 
-[![Release](https://img.shields.io/github/v/release/Marduk4all/ducked-audio)](https://github.com/Marduk4all/ducked-audio/releases/latest)
-[![CI](https://github.com/Marduk4all/ducked-audio/actions/workflows/ci.yml/badge.svg)](https://github.com/Marduk4all/ducked-audio/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Marduk4all/tiu-audio-ducker)](https://github.com/Marduk4all/tiu-audio-ducker/releases/latest)
+[![CI](https://github.com/Marduk4all/tiu-audio-ducker/actions/workflows/ci.yml/badge.svg)](https://github.com/Marduk4all/tiu-audio-ducker/actions/workflows/ci.yml)
 [![Lizenz: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#lizenz)
 ![Plattformen](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)
 
 [English](README.md) · **Deutsch**
 
-Du hast eine Sprachaufnahme und ein Musikstück. Ducked Audio mischt beides in einem Durchgang zu einer fertigen Spur:
+Du hast eine Sprachaufnahme und ein Musikstück. TIU Audio Ducker mischt beides in einem Durchgang zu einer fertigen Spur:
 
 - **Musik duckt sich unter die Stimme:** Die Musik wird vor jedem Satz weich abgesenkt und kommt in den Pausen wieder hoch – mit natürlichen Blenden statt Pumpen.
 - **Sprache, nicht Geräusche:** Eine eingebaute neuronale Spracherkennung (Silero VAD) entscheidet, was Sprache ist. Wind, Griffgeräusche, Klicks und Atmen lassen die Musik nicht springen.
@@ -18,16 +20,16 @@ Du hast eine Sprachaufnahme und ein Musikstück. Ducked Audio mischt beides in e
 - **Lautheit auf Ziel:** Der Mix trifft ein Lautheitsziel in LUFS (−16 für Podcasts, −14 für Streaming, −23 für Rundfunk nach EBU R128), ohne zu übersteuern (True-Peak-Limiter).
 - **Stapelbearbeitung:** Viele Sprachdateien mit derselben Musik auf einmal, auf deinem eigenen Computer. Nichts wird hochgeladen, kein Konto, kein Abo.
 
-Es gibt eine **Programmoberfläche** (macOS, Windows, Linux) mit Vorschau zum Abhören und das **Kommandozeilenwerkzeug** `ducked-audio` für Skripte und automatisierte Abläufe.
+Es gibt eine **Programmoberfläche** (macOS, Windows, Linux) mit Vorschau zum Abhören und das **Kommandozeilenwerkzeug** `tiu-audio-ducker` für Skripte und automatisierte Abläufe.
 
 <p align="center">
-  <img src="docs/images/gui-preview-de.png" width="420" alt="Ducked Audio: Sprache und Musik geladen, Preset podcast, Vorschau mit Sprach-Wellenform, Musik vor und nach dem Ducking und goldener Gain-Kurve">
-  <img src="docs/images/gui-result-de.png" width="420" alt="Ducked Audio nach dem Export: Ergebnistabelle mit Lautheit (LUFS), True Peak, Limiter und bestandener Prüfung">
+  <img src="docs/images/gui-preview-de.png" width="420" alt="TIU Audio Ducker: Sprache und Musik geladen, Preset podcast, Vorschau mit Sprach-Wellenform, Musik vor und nach dem Ducking und goldener Gain-Kurve">
+  <img src="docs/images/gui-result-de.png" width="420" alt="TIU Audio Ducker nach dem Export: Ergebnistabelle mit Lautheit (LUFS), True Peak, Limiter und bestandener Prüfung">
 </p>
 
 <p align="center">
-  <a href="https://github.com/Marduk4all/ducked-audio/releases/latest"><b>⬇ Neueste Version herunterladen</b></a> ·
-  <a href="https://marduk4all.github.io/ducked-audio/de/">Website</a> ·
+  <a href="https://github.com/Marduk4all/tiu-audio-ducker/releases/latest"><b>⬇ Neueste Version herunterladen</b></a> ·
+  <a href="https://marduk4all.github.io/tiu-audio-ducker/de/">Website</a> ·
   <a href="docs/ANLEITUNG.md">Bedienungsanleitung</a> ·
   <a href="#schnellstart">Schnellstart</a>
 </p>
@@ -106,10 +108,10 @@ Die Empfehlungen der Plattformen ändern sich; prüfe die aktuellen Lieferspezif
 
 ### Programmoberfläche
 
-1. **Herunterladen:** das Archiv für dein System von der [neuesten Version](https://github.com/Marduk4all/ducked-audio/releases/latest) und entpacken.
-   - **macOS:** `Ducked Audio.app` in den Ordner Programme ziehen. Beim ersten Start blockiert macOS die App, weil sie nicht notarisiert ist – einmal freigeben, siehe [macOS: erster Start](#macos-erster-start).
-   - **Windows:** `ducked-audio-gui.exe` starten. Warnt SmartScreen: „Weitere Informationen“ → „Trotzdem ausführen“.
-   - **Linux:** `ducked-audio-gui` starten.
+1. **Herunterladen:** das Archiv für dein System von der [neuesten Version](https://github.com/Marduk4all/tiu-audio-ducker/releases/latest) und entpacken.
+   - **macOS:** `TIU Audio Ducker.app` in den Ordner Programme ziehen. Beim ersten Start blockiert macOS die App, weil sie nicht notarisiert ist – einmal freigeben, siehe [macOS: erster Start](#macos-erster-start).
+   - **Windows:** `tiu-audio-ducker-gui.exe` starten. Warnt SmartScreen: „Weitere Informationen“ → „Trotzdem ausführen“.
+   - **Linux:** `tiu-audio-ducker-gui` starten.
 2. **Hinzufügen:** eine oder mehrere Sprachaufnahmen und eine Musikdatei, oder ins Fenster ziehen. Dateien mit „musik“ oder „music“ im Namen werden zur Musik.
 3. **Einstellen,** wo die Sprache in der Musik beginnt („Sprache beginnt bei“), Preset wählen und die **Vorschau** prüfen. **▶ Abhören** (oder Leertaste) spielt das Ergebnis; zum Vergleich „Ohne Ducking“.
 4. **Exportieren.** Neben jeder Sprachdatei entsteht ein Ordner `Name-ducked-<Preset>/` mit `mix.wav`, den Einzelspuren und einem Prüfbericht. Vor dem Überschreiben fragt die App nach.
@@ -120,54 +122,54 @@ Die Oberfläche startet auf Englisch. Oben rechts mit **EN | DE** (mit Flaggen) 
 
 Die Programme sind nicht von Apple notarisiert (keine kostenpflichtige Entwicklersignatur), deshalb blockiert macOS sie beim ersten Start. Gib die App einmal frei, auf einem der beiden Wege:
 
-- **Systemeinstellungen** (ab macOS 15): App öffnen und die Warnung mit *Fertig* schließen. Dann *Systemeinstellungen → Datenschutz & Sicherheit* öffnen, neben dem Hinweis zu Ducked Audio auf *Dennoch öffnen* klicken und mit Passwort oder Touch ID bestätigen. Bis macOS 14: Rechtsklick auf die App → *Öffnen* → *Öffnen*.
+- **Systemeinstellungen** (ab macOS 15): App öffnen und die Warnung mit *Fertig* schließen. Dann *Systemeinstellungen → Datenschutz & Sicherheit* öffnen, neben dem Hinweis zu TIU Audio Ducker auf *Dennoch öffnen* klicken und mit Passwort oder Touch ID bestätigen. Bis macOS 14: Rechtsklick auf die App → *Öffnen* → *Öffnen*.
 - **Terminal:** Quarantäne-Markierung entfernen:
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/Ducked Audio.app"
-xattr -d com.apple.quarantine ./ducked-audio      # Kommandozeile, im entpackten Ordner
+xattr -dr com.apple.quarantine "/Applications/TIU Audio Ducker.app"
+xattr -d com.apple.quarantine ./tiu-audio-ducker      # Kommandozeile, im entpackten Ordner
 ```
 
 ### Kommandozeile
 
 ```bash
 # Sprechertext mit Musik, die Sprache beginnt 3 s nach Musikbeginn
-ducked-audio process sprache.wav musik.wav -o fertig/ --offset 3
+tiu-audio-ducker process sprache.wav musik.wav -o fertig/ --offset 3
 
 # YouTube-Video mit −14 LUFS
-ducked-audio process sprache.wav musik.wav -o fertig/ --preset video
+tiu-audio-ducker process sprache.wav musik.wav -o fertig/ --preset video
 
 # Rundfunk (EBU R128, −23 LUFS), 16 Bit mit Dither
-ducked-audio process sprache.wav musik.wav -o fertig/ --preset radio --format 16
+tiu-audio-ducker process sprache.wav musik.wav -o fertig/ --preset radio --format 16
 
 # Eigenes, in der Oberfläche gespeichertes Preset
-ducked-audio process sprache.wav musik.wav -o fertig/ --preset-file "mein preset.toml"
+tiu-audio-ducker process sprache.wav musik.wav -o fertig/ --preset-file "mein preset.toml"
 
 # Viele Sprachdateien mit derselben Musik
-ducked-audio batch --music musik.wav -o fertig/ folge01.wav folge02.wav folge03.wav
+tiu-audio-ducker batch --music musik.wav -o fertig/ folge01.wav folge02.wav folge03.wav
 
 # Nur Sprache erkennen und Segmente schreiben (z. B. zum Korrigieren in Audacity)
-ducked-audio analyze sprache.wav -o segmente/
+tiu-audio-ducker analyze sprache.wav -o segmente/
 
 # Korrigierte Segmente statt automatischer Erkennung
-ducked-audio process sprache.wav musik.wav -o fertig/ --segments segmente/segments_audacity.txt
+tiu-audio-ducker process sprache.wav musik.wav -o fertig/ --segments segmente/segments_audacity.txt
 
 # Ergebnisordner prüfen (Exit-Code 2 = nicht bestanden)
-ducked-audio check fertig/
+tiu-audio-ducker check fertig/
 ```
 
 Alle Optionen erklärt die [Bedienungsanleitung](docs/ANLEITUNG.md#3-kommandozeile).
 
 ### Video-Ablauf mit ffmpeg
 
-Ducked Audio liest und schreibt WAV. Bei einem Video zuerst die Sprache herausholen und danach den Mix wieder einsetzen:
+TIU Audio Ducker liest und schreibt WAV. Bei einem Video zuerst die Sprache herausholen und danach den Mix wieder einsetzen:
 
 ```bash
 # 1. Sprache als 24-Bit-WAV herausholen
 ffmpeg -i video.mp4 -vn -c:a pcm_s24le sprache.wav
 
 # 2. Musik darunter ducken, −14 LUFS
-ducked-audio process sprache.wav musik.wav -o fertig/ --preset video
+tiu-audio-ducker process sprache.wav musik.wav -o fertig/ --preset video
 
 # 3. Mix wieder einsetzen (Video wird kopiert, nicht neu kodiert)
 ffmpeg -i video.mp4 -i fertig/mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k video-ducked.mp4
@@ -179,7 +181,7 @@ Bei geschnittenen Projekten die Dialogspur aus dem Schnittprogramm (DaVinci Reso
 
 ## Dokumentation
 
-- **[Website](https://marduk4all.github.io/ducked-audio/de/):** Überblick, Einsatzbereiche und Download.
+- **[Website](https://marduk4all.github.io/tiu-audio-ducker/de/):** Überblick, Einsatzbereiche und Download.
 - **[Bedienungsanleitung (Deutsch)](docs/ANLEITUNG.md):** Installation, Oberfläche, alle Einstellungen mit Empfehlungen, Presets, Ausgabedateien, Prüfbericht, häufige Fragen.
 - **[User guide (English)](docs/GUIDE.md)**
 - **[Entwicklungsplan](PLAN.md):** Entwurfsentscheidungen, Hörtests, Messungen, Ausblick.
@@ -190,10 +192,10 @@ Du brauchst [Rust](https://rustup.rs) (stable, Edition 2024).
 
 ```bash
 cargo build --release
-scripts/macos-app.sh        # nur macOS: baut und erzeugt target/release/Ducked Audio.app
+scripts/macos-app.sh        # nur macOS: baut und erzeugt target/release/TIU Audio Ducker.app
 ```
 
-Die Programme liegen dann in `target/release/` (`ducked-audio`, `ducked-audio-gui`).
+Die Programme liegen dann in `target/release/` (`tiu-audio-ducker`, `tiu-audio-ducker-gui`).
 
 Für ein Release einen Tag pushen (`git tag v0.1.0 && git push origin v0.1.0`). Der Workflow baut macOS (Universal), Windows (x64 und ARM64) und Linux, prüft die Programme und veröffentlicht sie mit `SHA256SUMS.txt`. Die Versionshinweise kommen aus `docs/releases/<tag>.md`.
 
@@ -208,14 +210,14 @@ cargo fmt --all
 Screenshots, Programm-Icon und Vorschaubild für geteilte Links neu erzeugen:
 
 ```bash
-cargo run --release -p ducked-audio-gui --example screenshots -- sprache.wav musik.wav docs/images
+cargo run --release -p tiu-audio-ducker-gui --example screenshots -- sprache.wav musik.wav docs/images
 scripts/make-icon.py 1024 assets/icon.png && scripts/make-icon.py 256 assets/icon-256.png
 swift scripts/social-preview.swift          # nur macOS: docs/images/social-preview.png
 ```
 
-Fehlerberichte und Ideen gerne als [Issue](https://github.com/Marduk4all/ducked-audio/issues), Fragen in den [Discussions](https://github.com/Marduk4all/ducked-audio/discussions). Siehe [CONTRIBUTING.md](CONTRIBUTING.md).
+Fehlerberichte und Ideen gerne als [Issue](https://github.com/Marduk4all/tiu-audio-ducker/issues), Fragen in den [Discussions](https://github.com/Marduk4all/tiu-audio-ducker/discussions). Siehe [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Ducked Audio ist ein Schwesterprojekt von [Leveled Audio](https://github.com/Marduk4all/leveled-audio) (automatisches Leveling, Rauschreduktion und Lautheit für Sprache) – mit gleichem Aussehen und Ablauf.
+TIU Audio Ducker ist ein Schwesterprojekt von [Leveled Audio](https://github.com/Marduk4all/leveled-audio) (automatisches Leveling, Rauschreduktion und Lautheit für Sprache) – mit gleichem Aussehen und Ablauf.
 
 ## Lizenz
 

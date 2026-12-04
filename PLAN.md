@@ -1,4 +1,4 @@
-# Ducked Audio – Implementierungsplan (Entwurf zur Freigabe)
+# TIU Audio Ducker – Implementierungsplan (Entwurf zur Freigabe)
 
 Stand: 2026-11-27
 
@@ -32,9 +32,9 @@ Annahmen (Defaults aus der Rückfrage – bitte widersprechen, wo falsch):
 Cargo-Workspace:
 
 ```
-ducked-audio/
+tiu-audio-ducker/
 ├── crates/
-│   ├── ducked-audio-core/      # Library: gesamte DSP-Logik, keine CLI/GUI-Abhängigkeiten
+│   ├── tiu-audio-ducker-core/      # Library: gesamte DSP-Logik, keine CLI/GUI-Abhängigkeiten
 │   │   ├── io/           # WAV lesen/schreiben, Formatkonvertierung, Dither
 │   │   ├── resample.rs   # rubato-Wrapper
 │   │   ├── analysis/
@@ -52,10 +52,10 @@ ducked-audio/
 │   │   │   ├── normalize.rs  # Loudness-Normalisierung
 │   │   │   └── limiter.rs    # True-Peak-Limiter (4× Oversampling, Lookahead)
 │   │   ├── params.rs, presets.rs
-│   │   ├── qa.rs             # Messkriterien (für Tests und `ducked-audio check`)
+│   │   ├── qa.rs             # Messkriterien (für Tests und `tiu-audio-ducker check`)
 │   │   └── testsignals.rs    # synthetische Signale (cfg(test) + dev-Feature)
-│   ├── ducked-audio-cli/       # clap: `process`, `analyze`, `check`, `batch`
-│   └── ducked-audio-gui/       # Phase 4: eframe/egui + cpal
+│   ├── tiu-audio-ducker-cli/       # clap: `process`, `analyze`, `check`, `batch`
+│   └── tiu-audio-ducker-gui/       # Phase 4: eframe/egui + cpal
 └── assets/models/silero_vad.onnx
 ```
 
@@ -192,13 +192,13 @@ Jeder Meilenstein endet mit grünen Tests und einem Commit.
 - **1.3 Merkmals-VAD + Analysekopie:** HPF, Click-Unterdrückung, Rauschschwelle, Periodizität, Hysterese. *Test:* Pseudo-Sprache erkannt; Wind, Clicks, Rauschen allein lösen nicht aus.
 - **1.4 Silero-VAD + Fusion** (Feature `ml-vad`, Default an). *Test:* Frame-Precision/Recall gegen deine gelabelten Echtdateien; Ziel ≥ 95 % Recall, Fehlauslösungen auf Wind-/Click-Stellen = 0.
 - **1.5 Lautheitsziel:** gegatete Sprachlautheit, Musiklautheit, Tiefe pro Segment. *Test:* Abstand während Sprache im Zielbereich ±1,5 LU (sofern nicht geclampt).
-- **1.6 CLI:** `ducked-audio process --speech a.wav --music b.wav --preset podcast -o out/`, alle Parameter überschreibbar, Presets (Podcast, Radio, Video-VO, Hörbuch), `--debug` schreibt analysis.csv, `--segments` Import, Automation-Export.
+- **1.6 CLI:** `tiu-audio-ducker process --speech a.wav --music b.wav --preset podcast -o out/`, alle Parameter überschreibbar, Presets (Podcast, Radio, Video-VO, Hörbuch), `--debug` schreibt analysis.csv, `--segments` Import, Automation-Export.
 
 ### Phase 2 – Finish & QA (gering–mittel)
 - 2.1 Loudness-Normalisierung (−16 / −23 LUFS) + True-Peak-Limiter. *Test:* Ziel ±0,5 LU, kein Sample > Ceiling (TP-gemessen).
 - 2.2 Intro/Outro-Fades, Längenoptionen.
-- 2.3 `ducked-audio check`: misst alle QA-Kriterien an einem Ergebnis und gibt einen Bericht aus.
-- 2.4 `ducked-audio batch` (Ordner/CSV-Liste, rayon-parallel).
+- 2.3 `tiu-audio-ducker check`: misst alle QA-Kriterien an einem Ergebnis und gibt einen Bericht aus.
+- 2.4 `tiu-audio-ducker batch` (Ordner/CSV-Liste, rayon-parallel).
 
 ### Phase 3 – Robustheit (mittel, teils optional)
 - 3.1 Streaming/Blockverarbeitung für lange Dateien, Performance-Messung.
@@ -234,7 +234,7 @@ Spartipps:
 
 ## 8. Ergebnis Phase 0 (2026-11-27)
 
-- Workspace (`ducked-audio-core`, `ducked-audio-cli`), `CLAUDE.md`, Testsignal-Generator mit 7 Tests: fertig.
+- Workspace (`tiu-audio-ducker-core`, `tiu-audio-ducker-cli`), `CLAUDE.md`, Testsignal-Generator mit 7 Tests: fertig.
 - **ML-Spike erfolgreich, Entscheidung: `ort` (=2.0.0-rc.15), kein `tract` nötig.** ONNX Runtime wird
   statisch gelinkt, das Binary läuft ohne zusätzliche Bibliothek (macOS arm64 geprüft; Linux/Windows offen).
 - Silero-VAD, gemessen mit synthetischen Störungen und deutscher TTS-Sprache (macOS `say`):
@@ -418,24 +418,24 @@ Wunsch: In Sprechpausen sind auf der Sprachspur Wind und Hintergrundgeräusche z
   gemessen: Es gibt keine handgesetzten Labels; der Hörtest ersetzt die Messung.
 - Tests: 102.
 
-## 20. Meilenstein 1.6: CLI `ducked-audio` (2026-11-28)
+## 20. Meilenstein 1.6: CLI `tiu-audio-ducker` (2026-11-28)
 
-- `ducked_audio_core::pipeline`: `Settings` (alle Parameter), `Preset` (podcast, video, radio, hoerbuch),
+- `tiu_audio_ducker_core::pipeline`: `Settings` (alle Parameter), `Preset` (podcast, video, radio, hoerbuch),
   `run(sprache, musik, SegmentSource, &Settings) -> Output` – derselbe Ablauf wie das bisherige
   `duck`-Beispiel (das entfällt). Grundlage für die GUI.
 - Standard = Preset podcast = Hörtest-Ergebnisse: −16 LUFS an den Sprachstellen, Abstand 12 LU,
   Musik −6 LU, Pausen zweistufig, Sprach-Gate 20 dB / 1,2 s.
-- Abweichung vom Plan: **kein clap**. Eigener Parser (`ducked-audio-cli/src/args.rs`, ~100 Zeilen, getestet),
-  passend zur Vorgabe „möglichst wenig fremder Code“. Das Binary hängt nur von `ducked-audio-core` ab.
+- Abweichung vom Plan: **kein clap**. Eigener Parser (`tiu-audio-ducker-cli/src/args.rs`, ~100 Zeilen, getestet),
+  passend zur Vorgabe „möglichst wenig fremder Code“. Das Binary hängt nur von `tiu-audio-ducker-core` ab.
 - Befehle: `process` (alle Parameter überschreibbar, `--segments` Import, `--debug` → analysis.csv),
   `analyze` (nur Segmentierung + vad.csv), `presets`, `--help`, `--version`.
 - Ausgabe: mix.wav, music_ducked.wav, segments.csv, segments_audacity.txt, automation.csv,
   speech_gate.csv, levels.csv, report.txt (Zahlen dürfen Dezimalkomma haben).
 - Echtmaterial (001, Offset 3 s): 53 s Mix in 1,3 s; Sprache −16,0 LUFS, −1,1 dBTP, Limiter nur noch
   0,2 dB (mit Gate). Binary 2,5 MB, linkt nur libSystem.
-- CI prüft jetzt das echte Binary `ducked-audio` (statisch/System-DLLs/Universal), `licenses.sh` erzeugt aus
-  `crates/ducked-audio-cli`.
-- Offen für Phase 2: Batch, JSON-Export, Intro-/Outro-Blenden, `ducked-audio check`.
+- CI prüft jetzt das echte Binary `tiu-audio-ducker` (statisch/System-DLLs/Universal), `licenses.sh` erzeugt aus
+  `crates/tiu-audio-ducker-cli`.
+- Offen für Phase 2: Batch, JSON-Export, Intro-/Outro-Blenden, `tiu-audio-ducker check`.
 - Tests: 111.
 
 ## 21. Phase 2: Blenden, Prüfung, Batch (2026-11-28)
@@ -446,13 +446,13 @@ Wunsch: In Sprechpausen sind auf der Sprachspur Wind und Hintergrundgeräusche z
   wenn die Musik im Ergebnis abgeschnitten wird (z. B. `--tail`). CLI: `--fade-in`, `--fade-out`.
 - **Stems:** `speech.wav` (mit Gate) und `music_ducked.wav` liegen jetzt auf Mix-Pegel (Finish-Gain
   eingerechnet, vor dem Limiter) und werden immer als 32 Bit Float geschrieben. Summe = Mix vor Limiter.
-- **2.3 Prüfung:** `ducked_audio_core::qa::check` + `ducked-audio check <ordner>` (Exit-Code 2 = nicht bestanden);
+- **2.3 Prüfung:** `tiu_audio_ducker_core::qa::check` + `tiu-audio-ducker check <ordner>` (Exit-Code 2 = nicht bestanden);
   `process` hängt den Prüfbericht an `report.txt` an. Kriterien: Lautheit an Sprachstellen ±0,5 LU,
   True Peak ≤ Ceiling, keine übersteuerten Samples, Abstand Sprache/Musik je Segment ≥ Ziel − 1,5 LU,
   Musik bei jedem Sprachbeginn schon abgesenkt; Info: Pegel der Sprachspur in Pausen.
   Segmente < 0,8 s gehen nicht in die Abstandsprüfung ein: Ihre Lautheit hängt an der Wahl der
   400-ms-Blöcke (Beispiel 001: ein 224-ms-Wort ergab je nach Fenster 8,8 oder 12 LU).
-- **2.4 Batch:** `ducked-audio batch --music m.wav -o ordner a.wav b.wav …` oder `--list liste.csv`
+- **2.4 Batch:** `tiu-audio-ducker batch --music m.wav -o ordner a.wav b.wav …` oder `--list liste.csv`
   (`sprache;musik[;offset[;segmente]]`, Pfade relativ zur Liste). Parallel mit `std::thread::scope`
   statt rayon (keine neue Abhängigkeit), Standard min(Kerne, 4), `--jobs N`. Übersicht in `batch.csv`.
 - Echtmaterial: alle drei Aufnahmen im Batch (Fade-in 2 s, Nachlauf 6 s) in 2,5 s, alle bestanden.
@@ -462,7 +462,7 @@ Wunsch: In Sprechpausen sind auf der Sprachspur Wind und Hintergrundgeräusche z
 
 Wunsch: gleiche Ansätze und gleiches Aussehen wie Leveled Audio („aus einer Hand“).
 - **Technik wie Leveled Audio:** eframe/egui 0.37, rfd 0.18 (gleiche Versionen), egui_kittest für Tests
-  und Screenshots (nur Entwicklung). Neue Abhängigkeiten nur im Crate `ducked-audio-gui`; Kern und CLI unverändert.
+  und Screenshots (nur Entwicklung). Neue Abhängigkeiten nur im Crate `tiu-audio-ducker-gui`; Kern und CLI unverändert.
 - **Design übernommen:** Farbschema (Indigo/Türkis/Gold, Lavendel-Flächen, 6-px-Rundungen), Kopfzeile mit
   Programmnamen und 🌐 EN/DE (Standard Englisch wie Leveled Audio), nummerierte Abschnitte, einklappbare
   Gruppen mit „Feineinstellungen“, Export-Leiste unten mit „▶ Exportieren“, „Parallele Dateien“ und Statuszeile,
@@ -474,7 +474,7 @@ Wunsch: gleiche Ansätze und gleiches Aussehen wie Leveled Audio („aus einer H
 - **Neu gegenüber Leveled Audio: Vorschau.** Rechnet nach jeder Änderung automatisch (400 ms Verzögerung,
   Hintergrund-Thread, WAV-Cache): Sprache, Musik vor/nach dem Ducking, goldene Gain-Kurve, Segmente,
   Ausschnitt „Sprachbereich“ oder „Gesamt“, Maus zeigt Zeit und Gain; darunter Messwerte und Prüfung.
-- CLI ist jetzt auch Bibliothek (`ducked_audio_cli::job`); GUI-Export = `run_job` wie `ducked-audio process`.
+- CLI ist jetzt auch Bibliothek (`tiu_audio_ducker_cli::job`); GUI-Export = `run_job` wie `tiu-audio-ducker process`.
   Dabei behoben: Ordner wurde bei defekter Eingabe schon vor dem Lesen angelegt.
 - Tests: Export (ok + Fehler + Überspringen), Vorschau-Verdichtung, Barrierefreiheit (alle Bedienelemente
   mit Namen, beide Sprachen, alles aufgeklappt), Bedienablauf ohne Fenster (Vorschau → Export → Status →
@@ -486,7 +486,7 @@ Wunsch: gleiche Ansätze und gleiches Aussehen wie Leveled Audio („aus einer H
 - Noch nicht: manuelle Segmentdatei in der GUI (nur CLI), README/Anleitung mit Screenshots.
 
 ## 23. Abhören in der Vorschau (2026-11-28)
-- Entscheidung: eigene Audioausgabe statt cpal (keine neue Abhängigkeit). Modul `ducked-audio-gui::playback`:
+- Entscheidung: eigene Audioausgabe statt cpal (keine neue Abhängigkeit). Modul `tiu-audio-ducker-gui::playback`:
   - macOS: AudioUnit „Default Output“ (AudioToolbox), Render-Callback; Rate wandelt die AudioUnit um.
   - Windows: WASAPI Shared Mode über rohe COM-Vtables (ole32), `AUTOCONVERTPCM`, 100-ms-Puffer, eigener Thread.
   - Linux: ALSA „default“ (`snd_pcm_set_params`, Float, Plug-Resampling), `libasound.so.2` per `dlopen` –
@@ -505,14 +505,14 @@ Wunsch: gleiche Ansätze und gleiches Aussehen wie Leveled Audio („aus einer H
   (lokal auf macOS bestanden). Windows/Linux-Ausgabe: in der CI übersetzt, am Gerät noch ungetestet.
 
 ## 24. Eigene Presets (2026-11-28)
-- Format: gültiges TOML (Teilmenge), eigener Leser/Schreiber in `ducked-audio-core::preset` – kein serde/toml-Crate.
+- Format: gültiges TOML (Teilmenge), eigener Leser/Schreiber in `tiu-audio-ducker-core::preset` – kein serde/toml-Crate.
   Abschnitte `[ducking] [envelope] [music] [gate] [vad] [loudness] [output]`, kommentiert geschrieben.
   Fehlende Schlüssel = Vorgabe (podcast); unbekannte Schlüssel, falsche Typen und Werte außerhalb sinnvoller
   Bereiche sind Fehler mit Zeile bzw. Schlüssel. Der Sprach-Offset gehört zur Eingabe und wird nicht gespeichert.
   Ein/Aus-Werte als eigene Schalter (`bed`, `enabled`, `energy_gate`, `normalize`, `limiter`).
 - GUI wie Leveled Audio: „Laden…“ / „Speichern…“ neben der Preset-Auswahl (Dateidialog). Gespeichert wird
-  standardmäßig in den Preset-Ordner (macOS `~/Library/Application Support/Ducked Audio/Presets`,
-  Windows `%APPDATA%\Ducked Audio\Presets`, Linux `~/.config/ducked-audio/presets`); Presets
+  standardmäßig in den Preset-Ordner (macOS `~/Library/Application Support/TIU Audio Ducker/Presets`,
+  Windows `%APPDATA%\TIU Audio Ducker\Presets`, Linux `~/.config/tiu-audio-ducker/presets`); Presets
   dort erscheinen in der Auswahl unter „Eigene“. Name = Dateiname, Export-Ordner `<Sprache>-ducked-<Name>`.
 - CLI: `--preset-file DATEI` (schließt `--preset` aus); weitere Optionen überschreiben, `[output] format`
   gilt ohne `--format`.
@@ -522,7 +522,7 @@ Wunsch: gleiche Ansätze und gleiches Aussehen wie Leveled Audio („aus einer H
   (`Settings::default()` = Preset „podcast“): Abstand 20 LU (statt 12), Pausen voll mit Vorlauf 0,2 s,
   Absenken 0,7 s, Halten 0,3 s, Zurück 1,2 s, Überbrücken 1,5 s; Gate 25 dB (statt 20); Ausblenden 2 s (statt 3).
   Unverändert: Musik −6 LU, −16 LUFS, Limiter −1 dBTP, VAD. Datei als Test-Fixture
-  `crates/ducked-audio-core/tests/fixtures/music_ducking.toml` (Test: Datei == Vorgabe).
+  `crates/tiu-audio-ducker-core/tests/fixtures/music_ducking.toml` (Test: Datei == Vorgabe).
 - „video“ behält die früheren Hörtest-Werte (zweistufig, 12 LU, Gate 20 dB, 3 s), nur −14 LUFS.
   „radio“ und „hoerbuch“ ebenfalls unverändert (Gate 20 dB und 3 s Ausblenden fest im Preset).
 - Start-Preset der GUI: Schalter „Beim Start“ neben der Preset-Auswahl, gespeichert in
@@ -537,6 +537,14 @@ Wunsch: gleiche Ansätze und gleiches Aussehen wie Leveled Audio („aus einer H
   Verhaltenskodex, Issue-/PR-Vorlagen.
 - Lizenz wie Leveled Audio: MIT OR Apache-2.0 (vorher nur MIT im Manifest, ohne Lizenzdatei).
 - Cargo-Metadaten: authors, repository, homepage, keywords, categories, englische Beschreibungen.
-- `ducked-audio check` prüft ohne `--gap` jetzt gegen 20 LU (die neue Vorgabe, §25).
+- `tiu-audio-ducker check` prüft ohne `--gap` jetzt gegen 20 LU (die neue Vorgabe, §25).
 - Vergleich auf der Website bewusst allgemein („pegelgesteuertes Auto-Ducking“), ohne Aussagen über einzelne Produkte.
 
+## 27. Umbenennung in „TIU Audio Ducker“ (2026-12-04)
+- Neuer Name für Programm, Projekt und Repo; TIU = „Tools I Use“. Version 0.2.0.
+- Crates und Programme: `tiu-audio-ducker-{core,cli,gui}`, `tiu-audio-ducker`, `tiu-audio-ducker-gui`;
+  Bundle-ID `org.tiuaudioducker.gui`; Website https://marduk4all.github.io/tiu-audio-ducker/.
+- Eigene Presets und Start-Preset werden beim ersten Start aus den Ordnern „Ducked Audio“
+  bzw. „VoiceOver Ducker“ übernommen.
+- Unverändert: Exportordner `<Name>-ducked-<Preset>/`, Datei `music_ducked.wav`, Versionshinweise v0.1.x.
+- Die alte Pages-Adresse wird von GitHub nicht weitergeleitet (Repo-Links schon).

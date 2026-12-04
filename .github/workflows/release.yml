@@ -4,11 +4,11 @@ name: Release
 # ohne Zusatzinstallation laufen, und hängt sie mit SHA256-Summen an ein
 # GitHub-Release. Dateinamen sind für Laien lesbar (`asset` in der Matrix):
 #
-#   ducked-audio-<ver>-macos.tar.gz               Universal (Apple Silicon + Intel), mit App
-#   ducked-audio-<ver>-windows-x64.zip            Kommandozeile + GUI
-#   ducked-audio-<ver>-windows-arm64.zip          Kommandozeile + GUI (Windows auf ARM)
-#   ducked-audio-<ver>-linux-x64.tar.gz           Kommandozeile + GUI (glibc, Desktop)
-#   ducked-audio-<ver>-linux-x64-cli-only.tar.gz  nur Kommandozeile, statisch (musl)
+#   tiu-audio-ducker-<ver>-macos.tar.gz               Universal (Apple Silicon + Intel), mit App
+#   tiu-audio-ducker-<ver>-windows-x64.zip            Kommandozeile + GUI
+#   tiu-audio-ducker-<ver>-windows-arm64.zip          Kommandozeile + GUI (Windows auf ARM)
+#   tiu-audio-ducker-<ver>-linux-x64.tar.gz           Kommandozeile + GUI (glibc, Desktop)
+#   tiu-audio-ducker-<ver>-linux-x64-cli-only.tar.gz  nur Kommandozeile, statisch (musl)
 #
 # Vorlage: release.yml aus Leveled Audio. Die einzelnen macOS-Architekturen werden
 # nur für das Universal-Binary gebaut und nicht veröffentlicht.
@@ -70,15 +70,15 @@ jobs:
         shell: bash
         run: |
           case "${{ matrix.target }}" in
-            *musl) pkgs="-p ducked-audio-cli" ;;
-            *) pkgs="-p ducked-audio-cli -p ducked-audio-gui" ;;
+            *musl) pkgs="-p tiu-audio-ducker-cli" ;;
+            *) pkgs="-p tiu-audio-ducker-cli -p tiu-audio-ducker-gui" ;;
           esac
           cargo build --release --locked --target ${{ matrix.target }} $pkgs
 
       - name: Prüfen (Linux statisch gelinkt)
         if: contains(matrix.target, 'musl')
         run: |
-          bin=target/${{ matrix.target }}/release/ducked-audio
+          bin=target/${{ matrix.target }}/release/tiu-audio-ducker
           file "$bin"
           out=$(ldd "$bin" 2>&1 || true)
           echo "$out"
@@ -90,16 +90,16 @@ jobs:
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1).FullName
-          foreach ($b in @("ducked-audio.exe", "ducked-audio-gui.exe")) {
+          foreach ($b in @("tiu-audio-ducker.exe", "tiu-audio-ducker-gui.exe")) {
             $deps = & $dumpbin /dependents "target/${{ matrix.target }}/release/$b" | Out-String
             Write-Output $deps
             if ($deps -match '(?i)vcruntime|msvcp|ucrtbase|api-ms-win-crt') { throw "${b}: dynamische C-Laufzeit gefunden" }
           }
-          if ("${{ matrix.target }}" -like "x86_64*") { & "target/${{ matrix.target }}/release/ducked-audio.exe" --version }
+          if ("${{ matrix.target }}" -like "x86_64*") { & "target/${{ matrix.target }}/release/tiu-audio-ducker.exe" --version }
       - name: Prüfen (macOS)
         if: contains(matrix.target, 'apple')
         run: |
-          bin=target/${{ matrix.target }}/release/ducked-audio
+          bin=target/${{ matrix.target }}/release/tiu-audio-ducker
           file "$bin"
           otool -L "$bin"
           if [ "${{ matrix.target }}" = "aarch64-apple-darwin" ]; then "$bin" --version; fi
@@ -110,15 +110,15 @@ jobs:
         run: |
           ver=${GITHUB_REF_NAME#v}
           [ "$GITHUB_REF_TYPE" = "tag" ] || ver=dev
-          name=ducked-audio-$ver-${{ matrix.asset }}
+          name=tiu-audio-ducker-$ver-${{ matrix.asset }}
           mkdir -p "dist/$name"
           x=""; [[ "${{ matrix.target }}" == *windows* ]] && x=.exe
-          for b in ducked-audio ducked-audio-gui; do
+          for b in tiu-audio-ducker tiu-audio-ducker-gui; do
             f="target/${{ matrix.target }}/release/$b$x"
             [ -f "$f" ] && cp "$f" "dist/$name/"
           done
           cp README.md README.de.md LICENSE-MIT LICENSE-APACHE THIRD_PARTY_LICENSES.txt docs/ANLEITUNG.md docs/GUIDE.md "dist/$name/"
-          [ -f "dist/$name/ducked-audio-gui$x" ] && cp -r licenses "dist/$name/"
+          [ -f "dist/$name/tiu-audio-ducker-gui$x" ] && cp -r licenses "dist/$name/"
           cd dist
           if [[ "${{ matrix.target }}" == *windows* ]]; then
             7z a "$name.zip" "$name" > /dev/null
@@ -137,8 +137,8 @@ jobs:
         with:
           name: bin-${{ matrix.target }}
           path: |
-            target/${{ matrix.target }}/release/ducked-audio
-            target/${{ matrix.target }}/release/ducked-audio-gui
+            target/${{ matrix.target }}/release/tiu-audio-ducker
+            target/${{ matrix.target }}/release/tiu-audio-ducker-gui
 
   universal:
     name: macOS Universal
@@ -153,21 +153,21 @@ jobs:
         run: |
           ver=${GITHUB_REF_NAME#v}
           [ "$GITHUB_REF_TYPE" = "tag" ] || ver=dev
-          name=ducked-audio-$ver-macos
+          name=tiu-audio-ducker-$ver-macos
           mkdir -p "dist/$name"
-          for b in ducked-audio ducked-audio-gui; do
+          for b in tiu-audio-ducker tiu-audio-ducker-gui; do
             lipo -create -output "dist/$name/$b" \
               bin-aarch64-apple-darwin/$b bin-x86_64-apple-darwin/$b
             chmod +x "dist/$name/$b"
             lipo -info "dist/$name/$b"
           done
-          "dist/$name/ducked-audio" --version
-          if otool -L "dist/$name/ducked-audio-gui" | tail -n +2 | grep -v -E '^\s*/(usr/lib|System/Library)/' | grep -v ':$'; then
+          "dist/$name/tiu-audio-ducker" --version
+          if otool -L "dist/$name/tiu-audio-ducker-gui" | tail -n +2 | grep -v -E '^\s*/(usr/lib|System/Library)/' | grep -v ':$'; then
             echo "::error::GUI: Nicht-System-Bibliothek gelinkt"; exit 1
           fi
           cp README.md README.de.md LICENSE-MIT LICENSE-APACHE THIRD_PARTY_LICENSES.txt docs/ANLEITUNG.md docs/GUIDE.md "dist/$name/"
           cp -r licenses "dist/$name/"
-          scripts/macos-app.sh "dist/$name/ducked-audio-gui" "dist/$name"
+          scripts/macos-app.sh "dist/$name/tiu-audio-ducker-gui" "dist/$name"
           cd dist && tar czf "$name.tar.gz" "$name" && rm -r "$name"
       - uses: actions/upload-artifact@v4
         with:
@@ -190,8 +190,8 @@ jobs:
       - name: SHA256-Summen
         run: |
           cd dist
-          rm -f ducked-audio ducked-audio-gui   # nackte Binaries für lipo nicht veröffentlichen
-          sha256sum ducked-audio-* > SHA256SUMS.txt
+          rm -f tiu-audio-ducker tiu-audio-ducker-gui   # nackte Binaries für lipo nicht veröffentlichen
+          sha256sum tiu-audio-ducker-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Release anlegen
         env:
@@ -200,5 +200,5 @@ jobs:
           # Versionshinweise aus docs/releases/<tag>.md, sonst automatisch.
           notes=(--generate-notes)
           [ -f "docs/releases/$GITHUB_REF_NAME.md" ] && notes=(--notes-file "docs/releases/$GITHUB_REF_NAME.md")
-          gh release create "$GITHUB_REF_NAME" dist/ducked-audio-* dist/SHA256SUMS.txt \
-            --repo "$GITHUB_REPOSITORY" --title "Ducked Audio $GITHUB_REF_NAME" "${notes[@]}"
+          gh release create "$GITHUB_REF_NAME" dist/tiu-audio-ducker-* dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --title "TIU Audio Ducker $GITHUB_REF_NAME" "${notes[@]}"

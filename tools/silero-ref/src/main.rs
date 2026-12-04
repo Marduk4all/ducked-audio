@@ -2,9 +2,9 @@
 //!
 //!   silero-ref export    <silero_vad.onnx> <gewichte.bin>
 //!       Liest die 16-kHz-Gewichte aus dem ONNX-Modell und schreibt sie im
-//!       eigenen Format (siehe ducked_audio_core::analysis::silero).
+//!       eigenen Format (siehe tiu_audio_ducker_core::analysis::silero).
 //!   silero-ref reference <silero_vad.onnx> <fixture.bin>
-//!       Rechnet das feste Testsignal (ducked_audio_core::analysis::silero::reference_signal)
+//!       Rechnet das feste Testsignal (tiu_audio_ducker_core::analysis::silero::reference_signal)
 //!       mit tract und speichert Wahrscheinlichkeiten + Endzustand als Testfixture.
 //!   silero-ref compare   <silero_vad.onnx> <datei.wav>
 //!       Vergleicht tract und eigene Implementierung Frame für Frame.
@@ -12,7 +12,7 @@
 use std::io::Write;
 
 use anyhow::{Context, Result, bail};
-use ducked_audio_core::analysis::silero::{self, FRAME, SileroVad};
+use tiu_audio_ducker_core::analysis::silero::{self, FRAME, SileroVad};
 use tract_onnx::prelude::*;
 use tract_onnx::tract_core::ops::konst::Const;
 
@@ -179,9 +179,9 @@ fn reference(onnx: &str, out: &str) -> Result<()> {
 }
 
 fn compare(onnx: &str, wav: &str) -> Result<()> {
-    let (buf, _) = ducked_audio_core::wav::read(wav)?;
-    let mono = ducked_audio_core::AudioBuf::mono(buf.sr, buf.to_mono());
-    let x = ducked_audio_core::resample::resample(&mono, silero::SAMPLE_RATE)?
+    let (buf, _) = tiu_audio_ducker_core::wav::read(wav)?;
+    let mono = tiu_audio_ducker_core::AudioBuf::mono(buf.sr, buf.to_mono());
+    let x = tiu_audio_ducker_core::resample::resample(&mono, silero::SAMPLE_RATE)?
         .channels
         .remove(0);
 

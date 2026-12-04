@@ -7,6 +7,6 @@ license.workspace = true
 publish = false
 
 [dependencies]
-ducked-audio-core = { workspace = true, features = ["testsignals"] }
+tiu-audio-ducker-core = { workspace = true, features = ["testsignals"] }
 tract-onnx.workspace = true
 anyhow.workspace = true

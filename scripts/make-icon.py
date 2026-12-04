@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt das Programm-Icon von „Ducked Audio“ als PNG (ohne Zusatzpakete).
+"""Erzeugt das Programm-Icon von „TIU Audio Ducker“ als PNG (ohne Zusatzpakete).
 
 Motiv: abgerundetes Quadrat mit Farbverlauf (Indigo → Türkis) wie bei
 Leveled Audio (gleiche Familie). Darauf Pegelbalken – außen Musik

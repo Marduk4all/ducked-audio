@@ -2,7 +2,7 @@ name: Website
 
 # Baut die Projektseite aus site/ (plus Bilder aus docs/images und assets)
 # und veröffentlicht sie auf GitHub Pages:
-# https://marduk4all.github.io/ducked-audio/
+# https://marduk4all.github.io/tiu-audio-ducker/
 
 on:
   push:

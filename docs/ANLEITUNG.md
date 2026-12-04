@@ -1,8 +1,8 @@
-# Ducked Audio / ducked-audio – Bedienungsanleitung
+# TIU Audio Ducker / tiu-audio-ducker – Bedienungsanleitung
 
 [English](GUIDE.md) · **Deutsch**
 
-Ducked Audio (Programmoberfläche) und `ducked-audio` (Kommandozeile) mischen eine Sprachaufnahme mit einer Musik und ducken die Musik automatisch unter die Sprache – offline und ohne weitere Installation:
+TIU Audio Ducker (Programmoberfläche) und `tiu-audio-ducker` (Kommandozeile) mischen eine Sprachaufnahme mit einer Musik und ducken die Musik automatisch unter die Sprache – offline und ohne weitere Installation:
 
 ```
 Sprache ──► Spracherkennung (Silero VAD) ──► Segmente ──► Ducking-Automation ─┐
@@ -26,15 +26,15 @@ Eingabedateien werden nie verändert.
 
 ## 1. Installation
 
-Lade das Archiv für dein System von der [Release-Seite](https://github.com/Marduk4all/ducked-audio/releases/latest) und entpacke es:
+Lade das Archiv für dein System von der [Release-Seite](https://github.com/Marduk4all/tiu-audio-ducker/releases/latest) und entpacke es:
 
 | Dein Computer | Archiv |
 |---|---|
-| Mac (jedes Modell, Apple Silicon oder Intel) | `ducked-audio-<version>-macos.tar.gz` |
-| Windows 10/11 (64 Bit, Intel/AMD) | `ducked-audio-<version>-windows-x64.zip` |
-| Windows 11 auf ARM | `ducked-audio-<version>-windows-arm64.zip` |
-| Linux-Desktop (Ubuntu, Fedora, Debian …) | `ducked-audio-<version>-linux-x64.tar.gz` |
-| Linux-Server / Docker, nur Kommandozeile | `ducked-audio-<version>-linux-x64-cli-only.tar.gz` |
+| Mac (jedes Modell, Apple Silicon oder Intel) | `tiu-audio-ducker-<version>-macos.tar.gz` |
+| Windows 10/11 (64 Bit, Intel/AMD) | `tiu-audio-ducker-<version>-windows-x64.zip` |
+| Windows 11 auf ARM | `tiu-audio-ducker-<version>-windows-arm64.zip` |
+| Linux-Desktop (Ubuntu, Fedora, Debian …) | `tiu-audio-ducker-<version>-linux-x64.tar.gz` |
+| Linux-Server / Docker, nur Kommandozeile | `tiu-audio-ducker-<version>-linux-x64-cli-only.tar.gz` |
 
 Die Programme brauchen keine weitere Installation. Windows braucht kein VC++-Redistributable, und das reine Kommandozeilen-Archiv für Linux ist statisch gelinkt und läuft auf jeder Distribution. Prüfsummen stehen in `SHA256SUMS.txt`:
 
@@ -43,21 +43,21 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing      # macOS
 sha256sum -c SHA256SUMS.txt --ignore-missing          # Linux
 ```
 
-Lege `ducked-audio` (bzw. `ducked-audio.exe`) in einen Ordner im `PATH`, z. B. `/usr/local/bin` oder `~/bin`.
+Lege `tiu-audio-ducker` (bzw. `tiu-audio-ducker.exe`) in einen Ordner im `PATH`, z. B. `/usr/local/bin` oder `~/bin`.
 
-**Programmoberfläche:** Das Archiv enthält außerdem `ducked-audio-gui` (Windows: `ducked-audio-gui.exe`), unter macOS `Ducked Audio.app`. Unter Linux liegt sie in `…-linux-x64` und braucht die Grafik- und GTK-Bibliotheken eines normalen Desktops (X11 oder Wayland, GTK 3). Das Abhören der Vorschau nutzt unter Linux ALSA (`libasound.so.2`, auf jedem Desktop vorhanden; bei PulseAudio oder PipeWire über deren ALSA-Plugin). Ohne ALSA funktioniert alles außer dem Abhören.
+**Programmoberfläche:** Das Archiv enthält außerdem `tiu-audio-ducker-gui` (Windows: `tiu-audio-ducker-gui.exe`), unter macOS `TIU Audio Ducker.app`. Unter Linux liegt sie in `…-linux-x64` und braucht die Grafik- und GTK-Bibliotheken eines normalen Desktops (X11 oder Wayland, GTK 3). Das Abhören der Vorschau nutzt unter Linux ALSA (`libasound.so.2`, auf jedem Desktop vorhanden; bei PulseAudio oder PipeWire über deren ALSA-Plugin). Ohne ALSA funktioniert alles außer dem Abhören.
 
 ---
 
 ### macOS: App beim ersten Start freigeben
 
-Ducked Audio ist kostenlos und wird auf GitHub automatisch aus dem öffentlichen Quellcode gebaut. Die Programme haben keine kostenpflichtige Apple-Entwicklersignatur (Developer ID) und sind nicht von Apple notarisiert. Deshalb blockiert macOS sie beim ersten Start mit einer Meldung wie *„Apple konnte nicht überprüfen, ob „Ducked Audio“ frei von Schadsoftware ist“* und markiert alles, was aus dem Internet geladen wurde, mit einer Quarantäne-Markierung. Freigeben musst du die App nur einmal, danach startet sie normal. Den Download kannst du vorher mit `SHA256SUMS.txt` prüfen.
+TIU Audio Ducker ist kostenlos und wird auf GitHub automatisch aus dem öffentlichen Quellcode gebaut. Die Programme haben keine kostenpflichtige Apple-Entwicklersignatur (Developer ID) und sind nicht von Apple notarisiert. Deshalb blockiert macOS sie beim ersten Start mit einer Meldung wie *„Apple konnte nicht überprüfen, ob „TIU Audio Ducker“ frei von Schadsoftware ist“* und markiert alles, was aus dem Internet geladen wurde, mit einer Quarantäne-Markierung. Freigeben musst du die App nur einmal, danach startet sie normal. Den Download kannst du vorher mit `SHA256SUMS.txt` prüfen.
 
 **Weg 1 – Systemeinstellungen (ohne Terminal):**
 
-1. `Ducked Audio.app` in den Ordner Programme ziehen und per Doppelklick starten. Die Warnung mit **Fertig** schließen (nicht *In den Papierkorb legen*).
+1. `TIU Audio Ducker.app` in den Ordner Programme ziehen und per Doppelklick starten. Die Warnung mit **Fertig** schließen (nicht *In den Papierkorb legen*).
 2. **Systemeinstellungen → Datenschutz & Sicherheit** öffnen und nach unten zu **Sicherheit** scrollen.
-3. Neben *„Ducked Audio“ wurde blockiert …* auf **Dennoch öffnen** klicken und mit Passwort oder Touch ID bestätigen.
+3. Neben *„TIU Audio Ducker“ wurde blockiert …* auf **Dennoch öffnen** klicken und mit Passwort oder Touch ID bestätigen.
 4. Im nächsten Dialog noch einmal **Dennoch öffnen** wählen. Ab jetzt startet die App per Doppelklick.
 
 Bis macOS 14 Sonoma geht es schneller: Die App mit gedrückter ctrl-Taste anklicken (Rechtsklick) → **Öffnen** → **Öffnen**.
@@ -66,18 +66,18 @@ Bis macOS 14 Sonoma geht es schneller: Die App mit gedrückter ctrl-Taste anklic
 
 ```bash
 # App im Ordner Programme
-xattr -dr com.apple.quarantine "/Applications/Ducked Audio.app"
+xattr -dr com.apple.quarantine "/Applications/TIU Audio Ducker.app"
 # Kommandozeilenprogramm, im entpackten Ordner
-xattr -d com.apple.quarantine ./ducked-audio
+xattr -d com.apple.quarantine ./tiu-audio-ducker
 ```
 
-Tipp: `xattr -dr com.apple.quarantine ` (mit Leerzeichen am Ende) eintippen und die App aus dem Finder ins Terminalfenster ziehen – der Pfad wird eingesetzt. `xattr -l "/Applications/Ducked Audio.app"` zeigt, ob die Markierung weg ist.
+Tipp: `xattr -dr com.apple.quarantine ` (mit Leerzeichen am Ende) eintippen und die App aus dem Finder ins Terminalfenster ziehen – der Pfad wird eingesetzt. `xattr -l "/Applications/TIU Audio Ducker.app"` zeigt, ob die Markierung weg ist.
 
 ## 2. Schnellstart
 
 ```bash
 # Sprache und Musik, Sprache beginnt 3 s nach Musikbeginn, Preset podcast (−16 LUFS)
-ducked-audio process sprache.wav musik.wav -o fertig/ --offset 3
+tiu-audio-ducker process sprache.wav musik.wav -o fertig/ --offset 3
 ```
 
 Die Konsole zeigt, was passiert ist:
@@ -106,13 +106,13 @@ Im Ordner `fertig/` liegen dann `mix.wav` und die übrigen Dateien aus Abschnitt
 
 | Befehl | Zweck |
 |---|---|
-| `ducked-audio process <sprache.wav> <musik.wav> -o <ordner> [optionen]` | Eine Sprachdatei mit Musik mischen. |
-| `ducked-audio batch --music <musik.wav> -o <ordner> <sprache1.wav> …` | Viele Sprachdateien mit derselben Musik, parallel. |
-| `ducked-audio batch --list <liste.csv> -o <ordner>` | Aufträge aus einer Liste (je eigene Musik, Versatz, Segmente). |
-| `ducked-audio analyze <sprache.wav> [-o <ordner>]` | Nur Sprache erkennen und Segmente schreiben. |
-| `ducked-audio check <ergebnisordner>` | Einen Ergebnisordner erneut prüfen. Exit-Code 2 = nicht bestanden. |
-| `ducked-audio presets` | Eingebaute Presets auflisten. |
-| `ducked-audio --help`, `--version` | Hilfe und Version. |
+| `tiu-audio-ducker process <sprache.wav> <musik.wav> -o <ordner> [optionen]` | Eine Sprachdatei mit Musik mischen. |
+| `tiu-audio-ducker batch --music <musik.wav> -o <ordner> <sprache1.wav> …` | Viele Sprachdateien mit derselben Musik, parallel. |
+| `tiu-audio-ducker batch --list <liste.csv> -o <ordner>` | Aufträge aus einer Liste (je eigene Musik, Versatz, Segmente). |
+| `tiu-audio-ducker analyze <sprache.wav> [-o <ordner>]` | Nur Sprache erkennen und Segmente schreiben. |
+| `tiu-audio-ducker check <ergebnisordner>` | Einen Ergebnisordner erneut prüfen. Exit-Code 2 = nicht bestanden. |
+| `tiu-audio-ducker presets` | Eingebaute Presets auflisten. |
+| `tiu-audio-ducker --help`, `--version` | Hilfe und Version. |
 
 Zahlen dürfen ein Dezimalkomma haben (`--offset 2,5`). Zeiten in Sekunden.
 
@@ -147,7 +147,7 @@ Optionen überschreiben das Preset.
 
 ```bash
 # Gleiche Musik für alle Dateien, Sprache beginnt bei 2 s, 4 Dateien parallel
-ducked-audio batch --music bett.wav -o fertig/ --offset 2 --jobs 4 lektion*.wav
+tiu-audio-ducker batch --music bett.wav -o fertig/ --offset 2 --jobs 4 lektion*.wav
 ```
 
 Jeder Auftrag bekommt einen eigenen Ordner `fertig/<Name der Sprachdatei>/`. Eine Übersicht steht in `fertig/batch.csv`. `--jobs N` legt die Zahl paralleler Aufträge fest (Standard: Zahl der Kerne, höchstens 4).
@@ -165,18 +165,18 @@ Trennzeichen `;`, `,` oder Tab; Versatz und Segmentdatei sind optional (`auto` =
 
 ### Segmente von Hand korrigieren
 
-1. `ducked-audio analyze sprache.wav -o seg/` schreibt `seg/segments_audacity.txt`.
+1. `tiu-audio-ducker analyze sprache.wav -o seg/` schreibt `seg/segments_audacity.txt`.
 2. In Audacity die Sprache öffnen und die Datei als Textmarken-Spur importieren (Datei → Importieren → Textmarken). Marken verschieben, löschen oder ergänzen.
-3. Marken exportieren (Datei → Exportieren → Textmarken exportieren) und verwenden: `ducked-audio process sprache.wav musik.wav -o fertig/ --segments marken.txt`.
+3. Marken exportieren (Datei → Exportieren → Textmarken exportieren) und verwenden: `tiu-audio-ducker process sprache.wav musik.wav -o fertig/ --segments marken.txt`.
 
 ---
 
-## 4. Programmoberfläche „Ducked Audio“ (`ducked-audio-gui`)
+## 4. Programmoberfläche „TIU Audio Ducker“ (`tiu-audio-ducker-gui`)
 
 **Ohne Terminal starten:**
-- **macOS:** `Ducked Audio.app` in den Ordner Programme ziehen und dort, im Launchpad oder im Dock starten. Beim ersten Start einmal freigeben – siehe [macOS: App beim ersten Start freigeben](#macos-app-beim-ersten-start-freigeben). Selbst bauen: `scripts/macos-app.sh` (baut und erzeugt `target/release/Ducked Audio.app`).
-- **Windows:** `ducked-audio-gui.exe` doppelklicken; es öffnet sich kein Konsolenfenster.
-- **Linux:** `ducked-audio-gui` aus dem Dateimanager starten oder einen Starter anlegen (`.desktop`-Datei).
+- **macOS:** `TIU Audio Ducker.app` in den Ordner Programme ziehen und dort, im Launchpad oder im Dock starten. Beim ersten Start einmal freigeben – siehe [macOS: App beim ersten Start freigeben](#macos-app-beim-ersten-start-freigeben). Selbst bauen: `scripts/macos-app.sh` (baut und erzeugt `target/release/TIU Audio Ducker.app`).
+- **Windows:** `tiu-audio-ducker-gui.exe` doppelklicken; es öffnet sich kein Konsolenfenster.
+- **Linux:** `tiu-audio-ducker-gui` aus dem Dateimanager starten oder einen Starter anlegen (`.desktop`-Datei).
 
 Die Oberfläche nutzt dieselbe Verarbeitung wie die Kommandozeile; gleiche Einstellungen ergeben dieselben Dateien.
 
@@ -294,9 +294,9 @@ Die Gruppen sind in der Oberfläche und in einer Preset-Datei gleich (Abschnitt 
 ### Eigene Presets
 
 - **In der Oberfläche:** „Speichern…“ legt die aktuellen Einstellungen als `.toml`-Datei ab. Standardmäßig landet sie im Preset-Ordner, und jedes Preset dort erscheint in der Auswahl unter „Eigene“:
-  - macOS: `~/Library/Application Support/Ducked Audio/Presets`
-  - Windows: `%APPDATA%\Ducked Audio\Presets`
-  - Linux: `~/.config/ducked-audio/presets`
+  - macOS: `~/Library/Application Support/TIU Audio Ducker/Presets`
+  - Windows: `%APPDATA%\TIU Audio Ducker\Presets`
+  - Linux: `~/.config/tiu-audio-ducker/presets`
 - **Auf der Kommandozeile:** `--preset-file mein.toml`. Weitere Optionen überschreiben es.
 - **Das Format** ist schlichtes, kommentiertes TOML. Fehlende Werte nehmen die Vorgabe (`podcast`). Unbekannte Schlüssel, falsche Typen und Werte außerhalb des Bereichs werden mit Zeile bzw. Schlüssel gemeldet, damit Tippfehler nicht still übergangen werden. Der Sprach-Versatz gehört nicht zum Preset.
 
@@ -347,7 +347,7 @@ Jeder Auftrag schreibt in einen eigenen Ordner:
 
 ## 7. Prüfbericht
 
-`report.txt`, Konsole, Oberfläche und `ducked-audio check` zeigen dieselben Prüfpunkte:
+`report.txt`, Konsole, Oberfläche und `tiu-audio-ducker check` zeigen dieselben Prüfpunkte:
 
 | Prüfpunkt | Bestanden, wenn |
 |---|---|
@@ -358,7 +358,7 @@ Jeder Auftrag schreibt in einen eigenen Ordner:
 | Musik vor Sprachbeginn unten | die Musik ist am Anfang jedes Segments abgesenkt |
 | Sprachspur in Pausen | nur zur Information: Pegel der Sprachspur zwischen den Sätzen |
 
-`ducked-audio check <ordner> [--target LUFS|aus] [--gap LU|aus] [--ceiling DBTP]` prüft einen vorhandenen Ordner erneut, z. B. nachdem `mix.wav` bearbeitet wurde.
+`tiu-audio-ducker check <ordner> [--target LUFS|aus] [--gap LU|aus] [--ceiling DBTP]` prüft einen vorhandenen Ordner erneut, z. B. nachdem `mix.wav` bearbeitet wurde.
 
 ---
 

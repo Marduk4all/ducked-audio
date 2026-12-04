@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://marduk4all.github.io/ducked-audio/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://marduk4all.github.io/ducked-audio/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://marduk4all.github.io/ducked-audio/de/"/>
+    <loc>https://marduk4all.github.io/tiu-audio-ducker/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://marduk4all.github.io/tiu-audio-ducker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://marduk4all.github.io/tiu-audio-ducker/de/"/>
   </url>
   <url>
-    <loc>https://marduk4all.github.io/ducked-audio/de/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://marduk4all.github.io/ducked-audio/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://marduk4all.github.io/ducked-audio/de/"/>
+    <loc>https://marduk4all.github.io/tiu-audio-ducker/de/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://marduk4all.github.io/tiu-audio-ducker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://marduk4all.github.io/tiu-audio-ducker/de/"/>
   </url>
 </urlset>

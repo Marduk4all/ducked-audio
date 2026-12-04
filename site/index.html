@@ -11,26 +11,26 @@
     if ((saved || first).slice(0, 2).toLowerCase() === 'de') location.replace('de/' + location.hash);
   })();
   </script>
-  <title>Ducked Audio – free automatic music ducking under voice-over, offline</title>
+  <title>TIU Audio Ducker – free automatic music ducking under voice-over, offline</title>
   <meta name="description" content="Free, open-source app that automatically ducks background music under voice-over: neural speech detection, smooth fades, LUFS target. Offline for macOS, Windows, Linux.">
   <meta name="keywords" content="auto ducking, audio ducking, music ducking, voice-over ducking, background music under voice, sidechain ducking alternative, podcast music bed, video voice-over, LUFS, EBU R128, Silero VAD, batch audio, open source">
-  <link rel="canonical" href="https://marduk4all.github.io/ducked-audio/">
-  <link rel="alternate" hreflang="en" href="https://marduk4all.github.io/ducked-audio/">
-  <link rel="alternate" hreflang="de" href="https://marduk4all.github.io/ducked-audio/de/">
-  <link rel="alternate" hreflang="x-default" href="https://marduk4all.github.io/ducked-audio/">
+  <link rel="canonical" href="https://marduk4all.github.io/tiu-audio-ducker/">
+  <link rel="alternate" hreflang="en" href="https://marduk4all.github.io/tiu-audio-ducker/">
+  <link rel="alternate" hreflang="de" href="https://marduk4all.github.io/tiu-audio-ducker/de/">
+  <link rel="alternate" hreflang="x-default" href="https://marduk4all.github.io/tiu-audio-ducker/">
   <link rel="icon" type="image/png" href="images/icon-256.png">
   <link rel="apple-touch-icon" href="images/icon-256.png">
   <meta name="theme-color" content="#4c3bcf">
 
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Ducked Audio">
-  <meta property="og:title" content="Ducked Audio – automatic music ducking under voice-over">
+  <meta property="og:site_name" content="TIU Audio Ducker">
+  <meta property="og:title" content="TIU Audio Ducker – automatic music ducking under voice-over">
   <meta property="og:description" content="Background music that makes room for the voice, automatically. Neural speech detection, natural fades, loudness target. Free, open source, offline. macOS, Windows, Linux.">
-  <meta property="og:url" content="https://marduk4all.github.io/ducked-audio/">
-  <meta property="og:image" content="https://marduk4all.github.io/ducked-audio/images/social-preview.jpg">
+  <meta property="og:url" content="https://marduk4all.github.io/tiu-audio-ducker/">
+  <meta property="og:image" content="https://marduk4all.github.io/tiu-audio-ducker/images/social-preview.jpg">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="Ducked Audio: app icon, title, use cases and a screenshot of the desktop app with the ducking preview">
+  <meta property="og:image:alt" content="TIU Audio Ducker: app icon, title, use cases and a screenshot of the desktop app with the ducking preview">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="de_DE">
   <meta name="twitter:card" content="summary_large_image">
@@ -41,21 +41,21 @@
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "Ducked Audio",
-    "alternateName": "ducked-audio",
+    "name": "TIU Audio Ducker",
+    "alternateName": ["tiu-audio-ducker", "Ducked Audio"],
     "description": "Automatic music ducking under voice-over: neural speech detection (Silero VAD), smooth broadband ducking, speech gate, loudness normalization (LUFS, EBU R128) and true-peak limiting. Batch processing, offline.",
     "applicationCategory": "MultimediaApplication",
     "applicationSubCategory": "Audio editing",
     "operatingSystem": "macOS, Windows, Linux",
-    "softwareVersion": "0.1.1",
-    "license": "https://github.com/Marduk4all/ducked-audio#license",
+    "softwareVersion": "0.2.0",
+    "license": "https://github.com/Marduk4all/tiu-audio-ducker#license",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-    "url": "https://marduk4all.github.io/ducked-audio/",
-    "downloadUrl": "https://github.com/Marduk4all/ducked-audio/releases/latest",
-    "codeRepository": "https://github.com/Marduk4all/ducked-audio",
-    "image": "https://marduk4all.github.io/ducked-audio/images/icon-256.png",
-    "screenshot": "https://marduk4all.github.io/ducked-audio/images/gui-preview-en.png",
+    "url": "https://marduk4all.github.io/tiu-audio-ducker/",
+    "downloadUrl": "https://github.com/Marduk4all/tiu-audio-ducker/releases/latest",
+    "codeRepository": "https://github.com/Marduk4all/tiu-audio-ducker",
+    "image": "https://marduk4all.github.io/tiu-audio-ducker/images/icon-256.png",
+    "screenshot": "https://marduk4all.github.io/tiu-audio-ducker/images/gui-preview-en.png",
     "inLanguage": ["en", "de"],
     "isRelatedTo": { "@type": "SoftwareApplication", "name": "Leveled Audio", "url": "https://marduk4all.github.io/leveled-audio/" },
     "featureList": [
@@ -79,13 +79,13 @@
       { "@type": "Question", "name": "What is audio ducking?",
         "acceptedAnswer": { "@type": "Answer", "text": "Ducking means lowering one sound, usually background music, while another sound, usually a voice, is playing, and bringing it back up in the pauses. It keeps speech intelligible without turning the music off." } },
       { "@type": "Question", "name": "Does wind or a click trigger the ducking?",
-        "acceptedAnswer": { "@type": "Answer", "text": "No. Ducked Audio detects speech with a neural voice detector (Silero VAD) instead of reacting to level alone. Wind, handling noise, clicks and breathing are not speech, so they don't make the music jump." } },
+        "acceptedAnswer": { "@type": "Answer", "text": "No. TIU Audio Ducker detects speech with a neural voice detector (Silero VAD) instead of reacting to level alone. Wind, handling noise, clicks and breathing are not speech, so they don't make the music jump." } },
       { "@type": "Question", "name": "Which file formats are supported?",
         "acceptedAnswer": { "@type": "Answer", "text": "WAV, RF64 and BW64 in and out (16-bit, 24-bit, 32-bit float). Other formats such as MP3 or video files can be converted with ffmpeg first." } },
-      { "@type": "Question", "name": "Is Ducked Audio free?",
+      { "@type": "Question", "name": "Is TIU Audio Ducker free?",
         "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is open source (MIT or Apache-2.0), runs offline on your own computer and needs no account." } },
       { "@type": "Question", "name": "macOS says the app can't be opened. How do I allow it?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Ducked Audio is not notarized by Apple, so macOS blocks it the first time. Allow it once: open the app, close the warning with Done, then click Open Anyway in System Settings → Privacy & Security and confirm with your password (macOS 14 and earlier: right-click the app → Open → Open). Or in Terminal: xattr -dr com.apple.quarantine \"/Applications/Ducked Audio.app\"" } }
+        "acceptedAnswer": { "@type": "Answer", "text": "TIU Audio Ducker is not notarized by Apple, so macOS blocks it the first time. Allow it once: open the app, close the warning with Done, then click Open Anyway in System Settings → Privacy & Security and confirm with your password (macOS 14 and earlier: right-click the app → Open → Open). Or in Terminal: xattr -dr com.apple.quarantine \"/Applications/TIU Audio Ducker.app\"" } }
     ]
   }
   </script>
@@ -94,7 +94,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img src="images/icon-256.png" alt="" width="72" height="72"><span>Ducked Audio <small><span class="dash">– </span>Neural voice ducking</small></span></a>
+    <a class="brand" href="./"><img src="images/icon-256.png" alt="" width="72" height="72"><span>TIU Audio Ducker <small><span class="dash">– </span>Neural voice ducking</small></span></a>
     <nav aria-label="Main">
       <a href="#core">How it works</a>
       <a href="#start">Download</a>
@@ -103,13 +103,13 @@
         <summary>More projects</summary>
         <ul>
           <li><a href="https://marduk4all.github.io/leveled-audio/"><img src="https://marduk4all.github.io/leveled-audio/images/icon-256.png" alt="" width="36" height="36" loading="lazy"><span><strong>Leveled Audio</strong><small>Even out speakers, hit your loudness target</small></span></a></li>
-          <li><span aria-current="page"><img src="images/icon-256.png" alt="" width="36" height="36" loading="lazy"><span><strong>Ducked Audio</strong><small>this page</small></span></span></li>
+          <li><span aria-current="page"><img src="images/icon-256.png" alt="" width="36" height="36" loading="lazy"><span><strong>TIU Audio Ducker</strong><small>this page</small></span></span></li>
           <li><a href="https://marduk4all.github.io/compressed-pdf/"><img src="https://marduk4all.github.io/compressed-pdf/images/icon-256.png" alt="" width="36" height="36" loading="lazy"><span><strong>Compressed PDF</strong><small>Shrink scanned PDFs, keep text sharp</small></span></a></li>
           <li><a href="https://marduk4all.github.io/compressed-jpg/"><img src="https://marduk4all.github.io/compressed-jpg/images/icon-256.png" alt="" width="36" height="36" loading="lazy"><span><strong>Compressed JPG</strong><small>Smaller photos without visible loss</small></span></a></li>
           <li><a href="https://github.com/Marduk4all?tab=repositories">All projects on GitHub →</a></li>
         </ul>
       </details>
-      <a href="https://github.com/Marduk4all/ducked-audio">GitHub</a>
+      <a href="https://github.com/Marduk4all/tiu-audio-ducker">GitHub</a>
       <a href="de/?lang=de" hreflang="de" lang="de">Deutsch</a>
     </nav>
   </div>
@@ -120,13 +120,13 @@
     <h1 id="h1"><span class="from">0&#8239;dB<span class="vh"> becomes </span></span><span class="to">−14&#8239;dB</span></h1>
     <p class="fine">music level while someone is speaking</p>
     <p class="say">This is not a simple volume threshold. A neural speech detector finds every sentence and moves the music out of the way in time.</p>
-    <p>Wind and clicks do not trigger it. Ducked Audio delivers a finished mix at your loudness target, many files at once, on your own computer, free.</p>
-    <p class="go"><a class="btn" href="https://github.com/Marduk4all/ducked-audio/releases/latest">Download for free</a><a class="plain" href="https://github.com/Marduk4all/ducked-audio">View source code</a></p>
+    <p>Wind and clicks do not trigger it. TIU Audio Ducker delivers a finished mix at your loudness target, many files at once, on your own computer, free.</p>
+    <p class="go"><a class="btn" href="https://github.com/Marduk4all/tiu-audio-ducker/releases/latest">Download for free</a><a class="plain" href="https://github.com/Marduk4all/tiu-audio-ducker">View source code</a></p>
     <p class="fine">macOS · Windows · Linux · MIT or Apache-2.0</p>
   </div>
   <div class="bench" id="hero" aria-labelledby="bench-h">
     <h2 id="bench-h">Hear for yourself</h2>
-    <div class="pick" role="group" aria-label="Choose a version"><button type="button" data-ab="in" aria-pressed="false">Simply mixed</button><button type="button" data-ab="podcast" aria-pressed="true">Ducked Audio</button></div>
+    <div class="pick" role="group" aria-label="Choose a version"><button type="button" data-ab="in" aria-pressed="false">Simply mixed</button><button type="button" data-ab="podcast" aria-pressed="true">TIU Audio Ducker</button></div>
     <div class="wave"><svg viewBox="0 0 720 100" preserveAspectRatio="none" role="img" aria-label="Waveform of the sample mix"><path id="hero-path" class="after" d="M1 41.9V58.1M4 44.2V55.8M7 41.8V58.2M10 33.8V66.2M13 35.8V64.2M16 37.3V62.7M19 35.2V64.8M22 36.8V63.2M25 39.2V60.8M28 38.9V61.1M31 33.1V66.9M34 36.0V64.0M37 37.6V62.4M40 33.9V66.1M43 33.4V66.6M46 37.5V62.5M49 38.1V61.9M52 33.0V67.0M55 36.8V63.2M58 36.9V63.1M61 33.9V66.1M64 37.4V62.6M67 40.5V59.5M70 37.3V62.7M73 39.6V60.4M76 44.3V55.7M79 47.2V52.8M82 42.0V58.0M85 44.7V55.3M88 42.5V57.5M91 34.5V65.5M94 37.7V62.3M97 37.6V62.4M100 37.7V62.3M103 33.6V66.4M106 38.0V62.0M109 38.2V61.8M112 37.4V62.6M115 41.7V58.3M118 44.0V56.0M121 45.5V54.5M124 45.9V54.1M127 47.0V53.0M130 47.8V52.2M133 46.4V53.6M136 46.2V53.8M139 6.9V93.1M142 6.9V93.1M145 35.3V64.7M148 22.1V77.9M151 38.5V61.5M154 41.4V58.6M157 28.1V71.9M160 32.6V67.4M163 28.5V71.5M166 25.3V74.7M169 7.3V92.7M172 37.8V62.2M175 42.6V57.4M178 47.3V52.7M181 38.0V62.0M184 6.8V93.2M187 6.9V93.1M190 12.2V87.8M193 26.1V73.9M196 16.4V83.6M199 23.4V76.6M202 33.0V67.0M205 6.9V93.1M208 6.8V93.2M211 33.9V66.1M214 10.9V89.1M217 6.9V93.1M220 14.5V85.5M223 27.3V72.7M226 18.5V81.5M229 10.1V89.9M232 13.4V86.6M235 24.0V76.0M238 33.7V66.3M241 6.9V93.1M244 22.9V77.1M247 10.3V89.7M250 30.8V69.2M253 17.6V82.4M256 27.3V72.7M259 44.1V55.9M262 40.2V59.8M265 36.1V63.9M268 46.8V53.2M271 47.5V52.5M274 46.4V53.6M277 47.4V52.6M280 47.5V52.5M283 47.4V52.6M286 46.6V53.4M289 47.1V52.9M292 46.5V53.5M295 44.6V55.4M298 44.3V55.7M301 43.4V56.6M304 40.0V60.0M307 41.1V58.9M310 41.0V59.0M313 42.2V57.8M316 38.8V61.2M319 42.9V57.1M322 46.4V53.6M325 41.9V58.1M328 43.6V56.4M331 43.3V56.7M334 39.5V60.5M337 33.8V66.2M340 37.1V62.9M343 38.2V61.8M346 34.9V65.1M349 39.1V60.9M352 39.5V60.5M355 32.8V67.2M358 36.1V63.9M361 37.1V62.9M364 37.5V62.5M367 33.3V66.7M370 36.3V63.7M373 38.0V62.0M376 33.1V66.9M379 35.2V64.8M382 37.8V62.2M385 34.0V66.0M388 34.7V65.3M391 39.4V60.6M394 41.8V58.2M397 37.4V62.6M400 43.2V56.8M403 46.8V53.2M406 45.1V54.9M409 46.4V53.6M412 48.1V51.9M415 47.8V52.2M418 46.3V53.7M421 47.5V52.5M424 47.3V52.7M427 44.3V55.7M430 13.0V87.0M433 6.9V93.1M436 14.4V85.6M439 38.8V61.2M442 27.1V72.9M445 25.9V74.1M448 21.6V78.4M451 12.1V87.9M454 21.1V78.9M457 9.1V90.9M460 25.5V74.5M463 18.0V82.0M466 24.4V75.6M469 19.1V80.9M472 34.8V65.2M475 24.5V75.5M478 6.9V93.1M481 18.6V81.4M484 23.5V76.5M487 21.8V78.2M490 25.5V74.5M493 6.9V93.1M496 6.9V93.1M499 13.2V86.8M502 12.9V87.1M505 25.8V74.2M508 6.8V93.2M511 6.8V93.2M514 28.8V71.2M517 38.5V61.5M520 42.5V57.5M523 41.3V58.7M526 45.5V54.5M529 47.0V53.0M532 47.6V52.4M535 47.4V52.6M538 46.5V53.5M541 47.0V53.0M544 47.0V53.0M547 47.1V52.9M550 46.1V53.9M553 46.0V54.0M556 46.6V53.4M559 43.5V56.5M562 44.9V55.1M565 47.4V52.6M568 43.5V56.5M571 43.7V56.3M574 44.9V55.1M577 42.2V57.8M580 37.5V62.5M583 38.3V61.7M586 39.1V60.9M589 34.1V65.9M592 35.6V64.4M595 38.8V61.2M598 38.8V61.2M601 32.6V67.4M604 39.2V60.8M607 38.0V62.0M610 35.2V64.8M613 37.2V62.8M616 38.9V61.1M619 34.8V65.2M622 35.2V64.8M625 37.1V62.9M628 37.5V62.5M631 34.2V65.8M634 37.9V62.1M637 39.4V60.6M640 38.3V61.7M643 40.7V59.3M646 44.4V55.6M649 47.4V52.6M652 41.9V58.1M655 44.2V55.8M658 42.7V57.3M661 33.8V66.2M664 35.8V64.2M667 37.3V62.7M670 35.2V64.8M673 36.8V63.2M676 39.2V60.8M679 38.9V61.1M682 33.1V66.9M685 36.1V63.9M688 37.6V62.4M691 33.9V66.1M694 33.4V66.6M697 37.3V62.7M700 38.1V61.9M703 33.1V66.9M706 37.6V62.4M709 37.8V62.2M712 34.0V66.0M715 37.6V62.4M718 40.2V59.8"/></svg><span class="head-line" aria-hidden="true"></span><input type="range" min="0" max="100" step="0.1" value="0" aria-label="Playback position"></div>
     <div class="transport"><button type="button" class="play">▶ Listen</button><span class="clock">0:00 / 0:21</span></div>
     <p class="fine">Invented example, processed by the program. Synthetic voices made with Piper: John (public domain).</p>
@@ -155,7 +155,7 @@
 
 <section class="row" aria-labelledby="h-app">
   <div class="head"><h2 id="h-app">The app</h2><p>Add your voice recordings and one music track, pick a preset, listen to the preview, export.</p><ul class="facts"><li>Preview with gain curve: result, without ducking, or music only.</li><li>Batch: many voice files with the same music.</li><li>Automatic check report for every export.</li><li>Desktop app and command line, no telemetry.</li></ul></div>
-  <div class="body shots"><img src="images/gui-preview-en.png" width="1520" height="1800" loading="lazy" alt="Ducked Audio: desktop app"><img src="images/gui-result-en.png" width="1520" height="2100" loading="lazy" alt="Ducked Audio: desktop app"></div>
+  <div class="body shots"><img src="images/gui-preview-en.png" width="1520" height="1800" loading="lazy" alt="TIU Audio Ducker: desktop app"><img src="images/gui-result-en.png" width="1520" height="2100" loading="lazy" alt="TIU Audio Ducker: desktop app"></div>
 </section>
 
 <section class="row" aria-labelledby="h-prof">
@@ -170,20 +170,20 @@
         <tr><td><code>hoerbuch</code></td><td>−18 LUFS</td><td>18 LU</td><td>slow return</td><td>audiobooks</td></tr>
       </tbody>
     </table>
-<pre><code>ducked-audio process voice.wav music.wav -o done/ --offset 3     # podcast, −16 LUFS
-ducked-audio process voice.wav music.wav -o done/ --preset video # YouTube, −14 LUFS
-ducked-audio batch --music bed.wav -o done/ lesson*.wav          # many files</code></pre></div>
+<pre><code>tiu-audio-ducker process voice.wav music.wav -o done/ --offset 3     # podcast, −16 LUFS
+tiu-audio-ducker process voice.wav music.wav -o done/ --preset video # YouTube, −14 LUFS
+tiu-audio-ducker batch --music bed.wav -o done/ lesson*.wav          # many files</code></pre></div>
 </section>
 
 <section class="download" id="start" aria-labelledby="h-start">
   <div class="row">
     <div class="head"><h2 id="h-start">Download</h2><p>Pick the file whose name ends like this. On a Mac, <a href="#macos">allow it once</a>.</p></div>
     <ul class="body files" id="files">
-      <li data-os="mac"><a href="https://github.com/Marduk4all/ducked-audio/releases/latest"><span>Mac (any model)</span><code>-macos.tar.gz</code></a></li>
-      <li data-os="win"><a href="https://github.com/Marduk4all/ducked-audio/releases/latest"><span>Windows 10/11 (Intel/AMD)</span><code>-windows-x64.zip</code></a></li>
-      <li><a href="https://github.com/Marduk4all/ducked-audio/releases/latest"><span>Windows 11 on ARM</span><code>-windows-arm64.zip</code></a></li>
-      <li data-os="linux"><a href="https://github.com/Marduk4all/ducked-audio/releases/latest"><span>Linux desktop</span><code>-linux-x64.tar.gz</code></a></li>
-      <li><a href="https://github.com/Marduk4all/ducked-audio/releases/latest"><span>Linux server / Docker, command line only</span><code>-linux-x64-cli-only.tar.gz</code></a></li>
+      <li data-os="mac"><a href="https://github.com/Marduk4all/tiu-audio-ducker/releases/latest"><span>Mac (any model)</span><code>-macos.tar.gz</code></a></li>
+      <li data-os="win"><a href="https://github.com/Marduk4all/tiu-audio-ducker/releases/latest"><span>Windows 10/11 (Intel/AMD)</span><code>-windows-x64.zip</code></a></li>
+      <li><a href="https://github.com/Marduk4all/tiu-audio-ducker/releases/latest"><span>Windows 11 on ARM</span><code>-windows-arm64.zip</code></a></li>
+      <li data-os="linux"><a href="https://github.com/Marduk4all/tiu-audio-ducker/releases/latest"><span>Linux desktop</span><code>-linux-x64.tar.gz</code></a></li>
+      <li><a href="https://github.com/Marduk4all/tiu-audio-ducker/releases/latest"><span>Linux server / Docker, command line only</span><code>-linux-x64-cli-only.tar.gz</code></a></li>
     </ul>
   </div>
 </section>
@@ -192,17 +192,17 @@ ducked-audio batch --music bed.wav -o done/ lesson*.wav          # many files</c
   <div class="head"><h2 id="h-faq">Questions</h2></div>
   <div class="body faq">
     <details><summary>What is audio ducking?</summary><p>Ducking means lowering one sound, usually background music, while another sound, usually a voice, is playing, and bringing it back up in the pauses. It keeps speech intelligible without turning the music off.</p></details>
-<details><summary>Does wind or a click trigger the ducking?</summary><p>No. Ducked Audio detects speech with a neural voice detector (Silero VAD) instead of reacting to level alone. Wind, handling noise, clicks and breathing are not speech, so they don't make the music jump. If needed, you can make the detection stricter or correct the segments in Audacity.</p></details>
+<details><summary>Does wind or a click trigger the ducking?</summary><p>No. TIU Audio Ducker detects speech with a neural voice detector (Silero VAD) instead of reacting to level alone. Wind, handling noise, clicks and breathing are not speech, so they don't make the music jump. If needed, you can make the detection stricter or correct the segments in Audacity.</p></details>
 <details><summary>How loud is the music under the voice?</summary><p>By default the voice sits 20 LU above the music beneath it, calculated per sentence, and the music between sentences sits 6 LU below the voice. Both are adjustable, and the presets cover typical cases.</p></details>
 <details><summary>Which file formats are supported?</summary><p>WAV, RF64 and BW64 in and out (16-bit, 24-bit, 32-bit float). Other formats such as MP3 or video files can be converted with ffmpeg first; the user guide shows how.</p></details>
 <details><summary>Do my recordings leave my computer?</summary><p>No. Everything runs offline. There is no account, no upload and no telemetry.</p></details>
-<details><summary>Is Ducked Audio free?</summary><p>Yes. It is open source under MIT or Apache-2.0, for personal and commercial use.</p></details>
+<details><summary>Is TIU Audio Ducker free?</summary><p>Yes. It is open source under MIT or Apache-2.0, for personal and commercial use.</p></details>
 <details id="macos"><summary>macOS says the app can't be opened. How do I allow it?</summary>
-      <p>Ducked Audio is free and built automatically on GitHub from the public source code. It has no paid Apple developer signature and is not notarized by Apple, so macOS blocks it the first time (“Apple could not verify … is free of malware”). You only need to allow it once.</p>
-      <p><strong>In System Settings</strong> (macOS 15 Sequoia and later): double-click the app and close the warning with <em>Done</em>. Open <em>System Settings → Privacy &amp; Security</em>, scroll down to <em>Security</em> and click <em>Open Anyway</em> next to the message about Ducked Audio. Confirm with your password or Touch ID, then click <em>Open Anyway</em> once more. On macOS 14 and earlier: Control-click (right-click) the app, choose <em>Open</em>, then <em>Open</em> again.</p>
+      <p>TIU Audio Ducker is free and built automatically on GitHub from the public source code. It has no paid Apple developer signature and is not notarized by Apple, so macOS blocks it the first time (“Apple could not verify … is free of malware”). You only need to allow it once.</p>
+      <p><strong>In System Settings</strong> (macOS 15 Sequoia and later): double-click the app and close the warning with <em>Done</em>. Open <em>System Settings → Privacy &amp; Security</em>, scroll down to <em>Security</em> and click <em>Open Anyway</em> next to the message about TIU Audio Ducker. Confirm with your password or Touch ID, then click <em>Open Anyway</em> once more. On macOS 14 and earlier: Control-click (right-click) the app, choose <em>Open</em>, then <em>Open</em> again.</p>
       <p><strong>In Terminal</strong>: remove the quarantine flag that macOS puts on downloaded files:</p>
-      <pre><code>xattr -dr com.apple.quarantine "/Applications/Ducked Audio.app"</code></pre>
-      <p>For the command-line tool, in the unpacked folder: <code>xattr -d com.apple.quarantine ./ducked-audio</code>. Tip: type <code>xattr -dr com.apple.quarantine </code> (with a space at the end) and drag the app into the Terminal window to insert its path.</p>
+      <pre><code>xattr -dr com.apple.quarantine "/Applications/TIU Audio Ducker.app"</code></pre>
+      <p>For the command-line tool, in the unpacked folder: <code>xattr -d com.apple.quarantine ./tiu-audio-ducker</code>. Tip: type <code>xattr -dr com.apple.quarantine </code> (with a space at the end) and drag the app into the Terminal window to insert its path.</p>
     </details>
   </div>
 </section>
@@ -210,7 +210,7 @@ ducked-audio batch --music bed.wav -o done/ lesson*.wav          # many files</c
 <footer>
   <div class="row">
     <div class="head"><p><strong>From the makers of Leveled Audio.</strong></p></div>
-    <div class="body"><p>Ducked Audio is the sister project of <a href="https://marduk4all.github.io/leveled-audio/">Leveled Audio</a>.</p><p>Ducked Audio is free software, dual-licensed under MIT or Apache-2.0. <a href="https://github.com/Marduk4all/ducked-audio">Source code</a> · <a href="https://github.com/Marduk4all/ducked-audio/issues">Report a bug</a> · <a href="https://github.com/Marduk4all/ducked-audio/discussions">Questions &amp; ideas</a> · <a href="https://marduk4all.github.io/leveled-audio/">Leveled Audio</a> · <a href="https://marduk4all.github.io/compressed-pdf/">Compressed PDF</a> · <a href="https://marduk4all.github.io/compressed-jpg/">Compressed JPG</a> · <a href="de/?lang=de" hreflang="de" lang="de">Deutsch</a> · <a href="https://github.com/Marduk4all/ducked-audio/blob/main/docs/GUIDE.md">User guide</a></p></div>
+    <div class="body"><p>TIU Audio Ducker is the sister project of <a href="https://marduk4all.github.io/leveled-audio/">Leveled Audio</a>.</p><p>TIU stands for “Tools I Use”. Formerly Ducked Audio. TIU Audio Ducker is free software, dual-licensed under MIT or Apache-2.0. <a href="https://github.com/Marduk4all/tiu-audio-ducker">Source code</a> · <a href="https://github.com/Marduk4all/tiu-audio-ducker/issues">Report a bug</a> · <a href="https://github.com/Marduk4all/tiu-audio-ducker/discussions">Questions &amp; ideas</a> · <a href="https://marduk4all.github.io/leveled-audio/">Leveled Audio</a> · <a href="https://marduk4all.github.io/compressed-pdf/">Compressed PDF</a> · <a href="https://marduk4all.github.io/compressed-jpg/">Compressed JPG</a> · <a href="de/?lang=de" hreflang="de" lang="de">Deutsch</a> · <a href="https://github.com/Marduk4all/tiu-audio-ducker/blob/main/docs/GUIDE.md">User guide</a></p></div>
   </div>
 </footer>
 <script src="app.js"></script>

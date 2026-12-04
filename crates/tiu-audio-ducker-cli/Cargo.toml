@@ -1,0 +1,24 @@
+[package]
+name = "tiu-audio-ducker-cli"
+description = "TIU Audio Ducker command line: duck background music under voice-over automatically, batch processing, loudness normalization and checks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish = false
+
+[lib]
+name = "tiu_audio_ducker_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tiu-audio-ducker"
+path = "src/main.rs"
+
+[dependencies]
+# Bewusst ohne clap: eigener kleiner Argument-Parser (args.rs), keine weiteren Crates.
+tiu-audio-ducker-core.workspace = true

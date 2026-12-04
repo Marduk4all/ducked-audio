@@ -10,7 +10,7 @@ name: Release
 #   tiu-audio-ducker-<ver>-linux-x64.tar.gz           Kommandozeile + GUI (glibc, Desktop)
 #   tiu-audio-ducker-<ver>-linux-x64-cli-only.tar.gz  nur Kommandozeile, statisch (musl)
 #
-# Vorlage: release.yml aus Leveled Audio. Die einzelnen macOS-Architekturen werden
+# Vorlage: release.yml aus TIU Audio Leveler. Die einzelnen macOS-Architekturen werden
 # nur für das Universal-Binary gebaut und nicht veröffentlicht.
 #
 # Auslöser: ein Tag `v*` (z. B. `git tag v0.1.0 && git push origin v0.1.0`)
@@ -35,11 +35,12 @@ jobs:
       matrix:
         include:
           # Nur Zwischenprodukte für das Universal-Binary (asset leer).
+          # Intel-Image: GitHub teilte den ARM-Runnern (macos-latest) oft keinen zu.
           - target: aarch64-apple-darwin
-            os: macos-latest
+            os: macos-15-intel
             asset: ""
           - target: x86_64-apple-darwin
-            os: macos-latest
+            os: macos-15-intel
             asset: ""
           # C-Laufzeit statisch gelinkt (siehe .cargo/config.toml): kein VC-Redist nötig.
           - target: x86_64-pc-windows-msvc
@@ -102,7 +103,7 @@ jobs:
           bin=target/${{ matrix.target }}/release/tiu-audio-ducker
           file "$bin"
           otool -L "$bin"
-          if [ "${{ matrix.target }}" = "aarch64-apple-darwin" ]; then "$bin" --version; fi
+          if [ "${{ matrix.target }}" = "x86_64-apple-darwin" ]; then "$bin" --version; fi
 
       - name: Paket
         if: matrix.asset != ''
@@ -143,7 +144,7 @@ jobs:
   universal:
     name: macOS Universal
     needs: build
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4

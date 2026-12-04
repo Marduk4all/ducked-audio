@@ -548,3 +548,5 @@ Wunsch: gleiche Ansätze und gleiches Aussehen wie Leveled Audio („aus einer H
   bzw. „VoiceOver Ducker“ übernommen.
 - Unverändert: Exportordner `<Name>-ducked-<Preset>/`, Datei `music_ducked.wav`, Versionshinweise v0.1.x.
 - Die alte Pages-Adresse wird von GitHub nicht weitergeleitet (Repo-Links schon).
+- CI und Release bauen macOS auf `macos-15-intel`, weil GitHub keine ARM-Runner zuteilte (wie Compressed PDF).
+  arm64 wird dort nur mitgebaut, nicht ausgeführt; lokal auf Apple Silicon mit `cargo test --workspace` prüfen.
